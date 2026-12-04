@@ -11,6 +11,14 @@ lines `OK`, three demos `DONE coins=7`. The scaffolding changed no
 gameplay: `build.js` writes an `index.html` byte-identical to the one the
 original `build.py` wrote from the same sources (checked 2026-12-04).
 
+The published artifact is this repo's build (checked 2026-12-04). Its
+served page at version `1796396083-30dd` is byte-identical to a fresh
+`index.html` once the block the host injects on line 3, from
+`<!-- frame-runtime -->` to `<!-- /frame-runtime -->`, is removed. The
+nine files imported in `bf0ca11` are byte-identical to the chat session's
+`shiftline-src.zip`. Repeat the artifact comparison before any republish;
+publishing is out of scope until the owner asks.
+
 ## Decisions the owner has not made
 
 - **Where the repo lives**: GitHub or Azure DevOps. Until then there is no
@@ -33,9 +41,6 @@ original `build.py` wrote from the same sources (checked 2026-12-04).
 
 ## Never verified
 
-- That the sources in this repo match the published artifact. Read the
-  artifact and compare it with a fresh `index.html` before the first
-  republish; publishing is out of scope until the owner asks.
 - Hand-play feel beyond the owner's own play.
 - Performance and audio on a real phone.
 - The web fonts: the chat session's headless check had no network, so
