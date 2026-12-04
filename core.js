@@ -246,4 +246,4 @@ var SL = (function () {
     CUBE: CUBE, SHIP: SHIP, BALL: BALL, UFO: UFO, WAVE: WAVE, ROBOT: ROBOT, SPIDER: SPIDER, SWING: SWING,
     buildLevel: buildLevel, newState: newState, cloneState: cloneState, step: step, solid: solid };
 })();
-if (typeof module !== 'undefined') module.exports = SL;
+if (typeof module !== 'undefined') module.exports = SL; // @node-only

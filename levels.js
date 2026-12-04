@@ -52,4 +52,4 @@ var SL_LEVELS = (function () {
   ] };
   return [L1, L2, L3];
 })();
-if (typeof module !== 'undefined') module.exports = SL_LEVELS;
+if (typeof module !== 'undefined') module.exports = SL_LEVELS; // @node-only
