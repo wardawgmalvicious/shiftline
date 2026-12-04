@@ -1,0 +1,16 @@
+{
+  "name": "shiftline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One-button auto-runner that ships as a single self-contained index.html",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "verify": "node solve.js",
+    "demos": "node mkdemo.js",
+    "diag": "node diag.js",
+    "test": "node solve.js && node mkdemo.js --check"
+  }
+}
