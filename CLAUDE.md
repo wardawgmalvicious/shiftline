@@ -88,5 +88,6 @@ Level options on the level object: `name`, `tag`, `bpm`, `root`, `prog`,
 - New mechanics, tracks, tests and refactors are the owner's call: ask
   before starting one. `HANDOFF.md` lists the candidates, the open
   decisions and the known rough edges.
-- Do not add a remote, push or write CI config until the owner names the
-  host. `npm test` is what either host will call.
+- The repo is hosted on GitHub. `.github/workflows/test.yml` runs
+  `npm test` on every pull request and every push to `main`; keep
+  `npm test` the one command it calls.

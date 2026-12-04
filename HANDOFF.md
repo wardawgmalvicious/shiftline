@@ -22,9 +22,8 @@ publishing is out of scope until the owner asks.
 
 ## Decisions the owner has not made
 
-- **Where the repo lives**: GitHub or Azure DevOps. Until then there is no
-  remote, no push and no CI config. `npm test` is the single entry point
-  either host will call.
+None open. Decided 2026-12-04: GitHub hosts the repo, and `npm test` runs
+the build and the browser smoke test after the verifier.
 
 ## Backlog candidates: none approved, ask before starting any
 
