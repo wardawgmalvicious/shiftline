@@ -1,0 +1,90 @@
+# Shiftline
+
+An original one-button auto-runner. The deliverable is one self-contained
+`index.html`, built from the sources here. Node 22 or later, zero
+dependencies.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | The single entry point: the verifier, then a check that `demos.js` matches what `mkdemo.js` generates. Non-zero on any failure. |
+| `npm run build` | `build.js` inlines `core.js`, `levels.js`, `demos.js` and `ui.js` into `shell.html` and writes `index.html` (ignored by git, byte-reproducible). |
+| `npm run verify` | `solve.js`: five lines per track, each must say `OK`. `node solve.js 1` runs one track by index. |
+| `npm run demos` | `mkdemo.js` regenerates `demos.js`; every track must print `DONE coins=7`. On failure it leaves `demos.js` untouched. |
+| `npm run diag` | Sanity check that no input and always-hold both die early on every track. |
+
+`solver.js` is the search both `solve.js` and `mkdemo.js` use. `demos.js`
+is generated: never edit it by hand.
+
+## Invariants: do not break these
+
+1. **`core.js` stays DOM-free and deterministic**: no `Math.random`, no
+   clocks, only basic arithmetic and `Math.floor/ceil/round/abs/min/max`.
+   The demos and the solver depend on Node and every browser producing
+   identical runs.
+2. **Simulation state is plain data, copied by hand.** A new state or
+   player field must be added in all of: `cloneState()` in `core.js`, the
+   twin spawn inside `step()` in `core.js`, and `key()` in `solver.js`.
+   Miss one and the solver and practice checkpoints silently go wrong.
+3. **Any change to `core.js` or `levels.js` invalidates `demos.js`.** Run
+   `npm run demos`, then `npm test`, and do not ship unless all 15
+   verifier lines are `OK` and all three demos print `DONE coins=7`.
+4. **The deliverable is one self-contained `index.html`.** The artifact
+   host enforces: scripts inline or from cdnjs, jsdelivr or unpkg only;
+   fonts through fonts.googleapis.com; no remote images; no `fetch` to
+   other hosts; no `alert`, `confirm` or `prompt`; no downloads;
+   `localStorage` only inside `try/catch` (key `shiftline.v1`); audio may
+   start only from a click handler; `viewport-fit=cover` needs the
+   safe-area padding already in `shell.html`.
+5. **The game is original work**: own name, art, levels and synthesized
+   music. Do not copy Geometry Dash levels, icons, names, sounds or music.
+6. **`ui.js` exposes `window.__SL = { G, begin, LV, ff }`** as a test
+   hook; `ff(x)` fast-forwards the current demo to world x. Keep it for
+   browser tests.
+7. **A line that exists only for Node ends with `// @node-only`**, as the
+   `module.exports` lines in `core.js` and `levels.js` do. The build
+   blanks marked lines and fails on an unmarked `module.exports` or
+   `require(`.
+8. **Source files are LF.** `.gitattributes` pins it; the build refuses
+   CRLF, and the `demos.js` check compares bytes.
+
+## Level DSL (`levels.js`)
+
+`sec(width, hue, rows, labels)`. `rows` maps `'y'` or `'y0-y1'` to
+space-separated tokens; a token is one symbol followed by a column or a
+column range. Digit symbols read oddly: `'73'` is symbol `7` at column 3,
+`'680'` is symbol `6` at column 80. `labels` are `[x, y, 'TEXT']`. The
+corridor is 10 blocks tall, rows 0 (floor) to 9.
+
+| Symbols | Meaning |
+| --- | --- |
+| `#` | block |
+| `^` `v` | spike up, spike hanging |
+| `,` `;` | small spike up, small spike hanging |
+| `S` `s` | large blade, small blade |
+| `$` | coin |
+| `y` `p` `r` `b` `g` `k` `d` | rings: yellow, pink, red, blue, green, black, dash |
+| `Y` `P` `R` `B` | floor pads: yellow, pink, red, blue |
+| `1` `2` `3` `4` | ceiling pads: yellow, pink, red, blue |
+| `C` `H` `O` `U` `W` `M` `X` `G` | form gates: cube, rocket, wheel, saucer, wave, mech, crawler, glider |
+| `D` `F` | gravity normal, gravity flipped |
+| `5` `6` `7` `8` `9` | speed gates: half, normal, double, triple, warp |
+| `m` `n` | mini, full size |
+| `I` `i` | mirror on, off |
+| `T` `t` | twin on, off |
+| `E` `e` | warp entry, warp exit |
+
+Level options on the level object: `name`, `tag`, `bpm`, `root`, `prog`,
+`lead` (music), `speed0`, `mode0`.
+
+## Working agreements
+
+- Scaffolding and tooling changes must not change how the game plays: the
+  inlined game code in `index.html` stays the same unless the owner
+  approved a gameplay change.
+- New mechanics, tracks, tests and refactors are the owner's call: ask
+  before starting one. `HANDOFF.md` lists the candidates, the open
+  decisions and the known rough edges.
+- Do not add a remote, push or write CI config until the owner names the
+  host. `npm test` is what either host will call.
