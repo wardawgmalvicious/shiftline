@@ -16,7 +16,7 @@ const { pathToFileURL } = require('url');
 const SL = require('./core.js'), LEVELS = require('./levels.js');
 
 const INDEX = path.join(__dirname, 'index.html');
-const STEP_MS = 30000;  // limit for the browser to start, and for the page to load
+const STEP_MS = 30000;  // limit for the browser to start, the page to load, and each page script
 const PLAY_MS = 30000;  // limit for the no-input run to die and respawn
 
 function candidates() {
@@ -67,10 +67,11 @@ async function devtoolsUrl(profile, child) {
   const file = path.join(profile, 'DevToolsActivePort');
   for (;;) {
     if (child.exitCode !== null) throw new Error('the browser exited with code ' + child.exitCode + ' before opening DevTools');
-    if (fs.existsSync(file)) {
-      const lines = fs.readFileSync(file, 'utf8').split('\n');
-      if (lines.length >= 2 && lines[1].trim()) return 'ws://127.0.0.1:' + lines[0].trim() + lines[1].trim();
-    }
+    let text = '';
+    // Not written yet, or still open in the browser (EBUSY on Windows): poll again.
+    try { text = fs.readFileSync(file, 'utf8'); } catch (e) { if (!['ENOENT', 'EBUSY', 'EPERM'].includes(e.code)) throw e; }
+    const lines = text.split('\n');
+    if (lines.length >= 2 && lines[1].trim()) return 'ws://127.0.0.1:' + lines[0].trim() + lines[1].trim();
     await sleep(50);
   }
 }
@@ -81,6 +82,8 @@ function connect(url) {
     let nextId = 0;
     function send(method, params, sessionId) {
       return new Promise((res, rej) => {
+        // send() on a closed socket drops the message silently: fail rather than wait forever.
+        if (ws.readyState !== WebSocket.OPEN) { rej(new Error(method + ': the DevTools socket is closed')); return; }
         const id = ++nextId;
         pending.set(id, { res, rej, method });
         ws.send(JSON.stringify({ id, method, params: params || {}, sessionId }));
@@ -88,7 +91,7 @@ function connect(url) {
     }
     ws.onopen = () => resolve({ send, on: (fn) => handlers.push(fn), close: () => ws.close() });
     ws.onerror = () => reject(new Error('could not open the DevTools socket at ' + url));
-    ws.onclose = () => pending.forEach((p) => p.rej(new Error(p.method + ': the DevTools socket closed')));
+    ws.onclose = () => { pending.forEach((p) => p.rej(new Error(p.method + ': the DevTools socket closed'))); pending.clear(); };
     ws.onmessage = (m) => {
       const msg = JSON.parse(m.data);
       if (!msg.id) { handlers.forEach((fn) => fn(msg)); return; }
@@ -111,7 +114,8 @@ async function run(cdp, errors) {
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: tab.targetId, flatten: true });
   const send = (method, params) => cdp.send(method, params, sessionId);
   const evaluate = async (expression) => {
-    const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    // A page stuck in a loop never answers, so every script gets a limit.
+    const r = await within(send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }), STEP_MS, 'a page script');
     if (r.exceptionDetails) throw new Error('page script threw: ' + ((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text));
     return r.result.value;
   };
@@ -188,7 +192,10 @@ async function run(cdp, errors) {
 
 async function main() {
   if (!fs.existsSync(INDEX)) throw new Error('index.html is missing. Run: npm run build');
-  const exe = candidates().find((p) => fs.existsSync(p));
+  const isFile = (p) => { const st = fs.statSync(p, { throwIfNoEntry: false }); return !!st && st.isFile(); };
+  const named = process.env.SHIFTLINE_BROWSER;
+  if (named && !isFile(named)) throw new Error('SHIFTLINE_BROWSER names no file: ' + named);
+  const exe = candidates().find(isFile);
   if (!exe) throw new Error('no Chrome, Chromium or Edge found. Set SHIFTLINE_BROWSER to the browser executable');
 
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'shiftline-smoke-'));
@@ -197,7 +204,11 @@ async function main() {
     // Keep the page visible and its frames running: a hidden page pauses the run.
     '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling',
     '--disable-features=CalculateNativeWinOcclusion', 'about:blank'], { stdio: 'ignore' });
-  const exited = new Promise((resolve) => child.once('exit', resolve));
+  // A failed spawn emits 'error', never 'exit', and Node dies on an unheard 'error'.
+  const exited = new Promise((resolve) => {
+    child.once('exit', resolve);
+    child.once('error', (e) => { console.error('could not start ' + exe + ': ' + e.message); resolve(); });
+  });
   let cdp;
   try {
     cdp = await connect(await within(devtoolsUrl(profile, child), STEP_MS, 'starting ' + exe));
