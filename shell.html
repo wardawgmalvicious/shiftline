@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Shiftline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Syncopate:wght@700&display=swap" rel="stylesheet">
+<style>
+/* Screen-print world: flat saturated fields, ink masses, cream linework. Single theme by choice. */
+:root{
+  color-scheme: dark;
+  --ink:#120c2b; --paper:#fff1d6; --coral:#ff5a3c; --sun:#ffc531; --mint:#37d6a4; --ultra:#2a2fd0;
+  --display:"Syncopate","Arial Black",Impact,sans-serif;
+  --body:"Chakra Petch","Trebuchet MS",Verdana,sans-serif;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(--paper);font-family:var(--body);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+canvas#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.hidden{display:none!important}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+  display:flex;flex-direction:column;justify-content:space-between}
+#hud .row{display:flex;align-items:center;gap:10px}
+#bar{flex:1;height:10px;border:2px solid var(--paper);background:rgba(18,12,43,.55);position:relative}
+#barfill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--sun)}
+#pct{font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;font-size:15px}
+#att{font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.9;white-space:nowrap}
+.hbtn{pointer-events:auto;min-width:44px;height:44px;padding:0 12px;border:2px solid var(--paper);background:var(--ink);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.hbtn:active{background:var(--coral)}
+#toast{align-self:center;font-family:var(--display);font-size:clamp(14px,3.4vw,24px);letter-spacing:.12em;background:var(--paper);color:var(--ink);padding:6px 14px 4px;opacity:0;transition:opacity .2s;margin-top:6px}
+#toast.on{opacity:1}
+#demotag{align-self:center;font-weight:700;letter-spacing:.14em;font-size:12px;background:var(--coral);color:var(--ink);padding:4px 10px}
+
+/* Screens */
+.screen{position:fixed;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;
+  padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+  background:linear-gradient(100deg,rgba(18,12,43,.93) 0%,rgba(18,12,43,.78) 55%,rgba(18,12,43,.5) 100%)}
+#guide,#pause,#done{background:rgba(18,12,43,.94)}
+.wrap{max-width:980px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px;justify-content:center}
+h1{font-family:var(--display);font-size:clamp(30px,8.6vw,84px);line-height:.92;margin:0;letter-spacing:-.02em;text-wrap:balance}
+h1 span{color:var(--sun)}
+h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-height:1;text-wrap:balance}
+.lede{margin:0;font-size:15px;max-width:46ch;opacity:.92}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.card{border:2px solid var(--paper);background:var(--ink);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card .num{font-family:var(--display);font-size:12px;letter-spacing:.2em;color:var(--sun)}
+.card .name{font-family:var(--display);font-size:clamp(15px,2.3vw,20px);line-height:1.05;overflow-wrap:anywhere}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.pbar{height:8px;border:2px solid var(--paper);position:relative}
+.pbar i{position:absolute;left:0;top:0;bottom:0;background:var(--mint)}
+.coins{letter-spacing:.2em;color:var(--sun)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 14px;border:2px solid var(--paper);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px;background:transparent;flex:1 1 auto}
+.btn.pri{background:var(--sun);color:var(--ink);border-color:var(--sun);flex:2 1 auto}
+.btn:active{background:var(--coral);border-color:var(--coral);color:var(--ink)}
+.foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.foot .btn{flex:0 0 auto}
+.note{font-size:12.5px;opacity:.8;margin:0}
+#rot{display:none}
+@media (orientation:portrait){#rot{display:block}}
+.panel{align-self:center;width:min(440px,100%);border:2px solid var(--paper);background:var(--ink);padding:18px;display:flex;flex-direction:column;gap:10px}
+.panel .btn{flex:0 0 auto;width:100%}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
+.stats b{display:block;font-family:var(--display);font-size:22px;color:var(--sun);font-variant-numeric:tabular-nums}
+.stats span{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+/* Field guide */
+.gsec{display:flex;flex-direction:column;gap:8px}
+.gsec h3{margin:6px 0 0;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--sun)}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.gi{display:flex;gap:10px;align-items:center;border:2px solid rgba(255,241,214,.35);padding:6px 8px;min-width:0}
+.gi canvas{width:44px;height:44px;flex:0 0 44px;background:#2a2fd0}
+.gi b{display:block;font-size:14px}
+.gi span{font-size:12.5px;opacity:.85}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Shiftline game. Tap or press space to act."></canvas>
+
+<div id="hud" class="hidden">
+  <div>
+    <div class="row">
+      <span id="att">Attempt 1</span>
+      <div id="bar"><div id="barfill"></div></div>
+      <span id="pct">0%</span>
+      <button class="hbtn" id="bpause" aria-label="Pause">II</button>
+    </div>
+    <div class="row" style="justify-content:center"><div id="toast"></div></div>
+    <div class="row hidden" id="demorow" style="justify-content:center"><div id="demotag">DEMO RUN. TAP TO STOP</div></div>
+  </div>
+  <div class="row hidden" id="pracrow">
+    <button class="hbtn" id="bcp">Drop checkpoint</button>
+    <button class="hbtn" id="bcpx">Undo checkpoint</button>
+  </div>
+</div>
+
+<div id="menu" class="screen">
+  <div class="wrap">
+    <h1>SHIFT<span>LINE</span></h1>
+    <p class="lede">One finger. Eight forms. Tap or hold anywhere to jump, fly, flip and zap through three tracks. The gates change what you are, so the same tap never means the same thing for long.</p>
+    <div class="cards" id="cards"></div>
+    <div class="foot">
+      <button class="btn" id="bguide">Field guide</button>
+      <button class="btn" id="bsound">Sound: on</button>
+      <button class="btn hidden" id="bfull">Full screen</button>
+      <p class="note" id="rot">Turn your phone sideways to see further ahead.</p>
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <div class="wrap"><div class="panel">
+    <h2>PAUSED</h2>
+    <button class="btn pri" id="presume">Resume</button>
+    <button class="btn" id="prestart">Restart track</button>
+    <button class="btn" id="pprac">Practice mode: off</button>
+    <button class="btn" id="psound">Sound: on</button>
+    <button class="btn" id="pmenu">Back to tracks</button>
+  </div></div>
+</div>
+
+<div id="done" class="screen hidden">
+  <div class="wrap"><div class="panel">
+    <h2 id="dtitle">TRACK CLEAR</h2>
+    <p class="note" id="dsub"></p>
+    <div class="stats">
+      <div><b id="datt">1</b><span>Attempts</span></div>
+      <div><b id="dcoin">0/3</b><span>Coins</span></div>
+      <div><b id="dtime">0s</b><span>Run time</span></div>
+    </div>
+    <button class="btn pri" id="dnext">Next track</button>
+    <button class="btn" id="dagain">Run it again</button>
+    <button class="btn" id="dmenu">Back to tracks</button>
+  </div></div>
+</div>
+
+<div id="guide" class="screen hidden">
+  <div class="wrap" style="justify-content:flex-start">
+    <div class="foot" style="justify-content:space-between"><h2>FIELD GUIDE</h2><button class="btn" id="gclose">Close</button></div>
+    <p class="lede">Light shapes hurt. Dark shapes are solid. Everything else changes you.</p>
+    <div id="gbody"></div>
+  </div>
+</div>
+
+<script>/*CORE*/</script>
+<script>/*LEVELS*/</script>
+<script>/*DEMOS*/</script>
+<script>/*UI*/</script>
+</body>
+</html>

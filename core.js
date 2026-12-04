@@ -1,0 +1,249 @@
+/* ===== SHIFTLINE core: deterministic simulation, no DOM ===== */
+var SL = (function () {
+  'use strict';
+  var DT = 1 / 240, CEIL = 10, GH = 10;
+  var SPEEDS = [8.4, 10.4, 12.9, 15.6, 19.2];
+  var CUBE = 0, SHIP = 1, BALL = 2, UFO = 3, WAVE = 4, ROBOT = 5, SPIDER = 6, SWING = 7;
+  var MODE_NAMES = ['Cube', 'Rocket', 'Wheel', 'Saucer', 'Wave', 'Mech', 'Crawler', 'Glider'];
+  var MODE_CH = { C: CUBE, H: SHIP, O: BALL, U: UFO, W: WAVE, M: ROBOT, X: SPIDER, G: SWING };
+  var SPEED_CH = { '5': 0, '6': 1, '7': 2, '8': 3, '9': 4 };
+  var ORB_CH = { y: 'yellow', p: 'pink', r: 'red', b: 'blue', g: 'green', k: 'black', d: 'dash' };
+  var PAD_CH = { Y: ['yellow', 0], P: ['pink', 0], R: ['red', 0], B: ['blue', 0], '1': ['yellow', 1], '2': ['pink', 1], '3': ['red', 1], '4': ['blue', 1] };
+  var PORTAL_CH = 'CHOUWMXGDF56789mnIiTtE';
+  var G_CUBE = 100, JV = 20.9;
+
+  function buildLevel(def) {
+    var L = { name: def.name, def: def, objs: [], texts: [], hues: [], exits: [], nTrig: 0, coins: 0 };
+    var W = 0, cells = [];
+    def.sections.forEach(function (sec) {
+      var rows = sec.rows, w = sec.w || 0, ri, c;
+      for (ri = 0; ri < rows.length; ri++) w = Math.max(w, rows[ri].length);
+      if (sec.hue != null) L.hues.push({ x: W, hue: sec.hue });
+      if (sec.text) sec.text.forEach(function (t) { L.texts.push({ x: W + t[0], y: t[1], s: t[2] }); });
+      for (ri = 0; ri < rows.length; ri++) {
+        var y = rows.length - 1 - ri, row = rows[ri];
+        for (c = 0; c < row.length; c++) { var ch = row[c]; if (ch !== '.' && ch !== ' ') cells.push([W + c, y, ch]); }
+      }
+      W += w;
+    });
+    L.W = W; L.endX = W + 6; L.grid = new Uint8Array(W * GH); L.col = [];
+    for (var i = 0; i < W; i++) L.col.push([]);
+    cells.forEach(function (c) { place(L, c[0], c[1], c[2]); });
+    L.objs.forEach(function (o) {
+      if (o.k === 'portal' && o.kind === 'E') {
+        var best = null;
+        L.exits.forEach(function (e) { if (!best || Math.abs(e.x - o.x) < Math.abs(best.x - o.x)) best = e; });
+        o.ty = best ? best.y + 0.5 : o.y + 0.5; o.tx = best ? best.x : o.x;
+      }
+      if (o.x0 === undefined) return;
+      for (var c = Math.max(0, Math.floor(o.x0)); c <= Math.min(W - 1, Math.floor(o.x1)); c++) L.col[c].push(o);
+    });
+    return L;
+  }
+
+  function place(L, x, y, ch) {
+    var o;
+    if (ch === '#') { if (y < GH) L.grid[x * GH + y] = 1; return; }
+    if (ch === '^') o = { k: 'spike', d: 1, x: x, y: y, x0: x + 0.36, x1: x + 0.64, y0: y, y1: y + 0.6 };
+    else if (ch === 'v') o = { k: 'spike', d: -1, x: x, y: y, x0: x + 0.36, x1: x + 0.64, y0: y + 0.4, y1: y + 1 };
+    else if (ch === ',') o = { k: 'spike', d: 1, small: 1, x: x, y: y, x0: x + 0.38, x1: x + 0.62, y0: y, y1: y + 0.3 };
+    else if (ch === ';') o = { k: 'spike', d: -1, small: 1, x: x, y: y, x0: x + 0.38, x1: x + 0.62, y0: y + 0.7, y1: y + 1 };
+    else if (ch === 'S' || ch === 's') {
+      var r = ch === 'S' ? 1.3 : 0.65;
+      o = { k: 'saw', cx: x + 0.5, cy: y + 0.5, r: r, hr: r * 0.8, x0: x + 0.5 - r, x1: x + 0.5 + r };
+    } else if (ORB_CH[ch]) o = { k: 'orb', kind: ORB_CH[ch], cx: x + 0.5, cy: y + 0.5, id: L.nTrig++, x0: x - 0.1, x1: x + 1.1, y0: y - 0.1, y1: y + 1.1 };
+    else if (PAD_CH[ch]) {
+      var f = PAD_CH[ch][1];
+      o = { k: 'pad', kind: PAD_CH[ch][0], flip: f, x: x, y: y, id: L.nTrig++, x0: x + 0.1, x1: x + 0.9, y0: f ? y + 0.7 : y, y1: f ? y + 1 : y + 0.3 };
+    } else if (PORTAL_CH.indexOf(ch) >= 0) o = { k: 'portal', kind: ch, x: x, y: y, id: L.nTrig++, x0: x + 0.2, x1: x + 0.8, y0: ch === 'E' ? y - 1 : 0, y1: ch === 'E' ? y + 2 : CEIL };
+    else if (ch === 'e') { L.exits.push({ x: x, y: y }); o = { k: 'exit', x: x, y: y }; }
+    else if (ch === '$') o = { k: 'coin', cx: x + 0.5, cy: y + 0.5, id: L.nTrig++, idx: L.coins++, x0: x, x1: x + 1, y0: y, y1: y + 1 };
+    else { (L.errors = L.errors || []).push('unknown char ' + ch + ' at ' + x + ',' + y); return; }
+    L.objs.push(o);
+  }
+
+  function newPlayer(mode) { return { y: 0.5, vy: 0, g: 1, mode: mode || 0, mini: false, ground: true, buf: false, rt: 0, dash: false }; }
+  function newState(L) {
+    return { tick: 0, x: -9, speed: L.def.speed0 == null ? 1 : L.def.speed0, mirror: false, hold: false, dead: false, done: false,
+      coins: 0, used: new Uint8Array(L.nTrig), P: [newPlayer(L.def.mode0)], ev: null, cause: null, pad: 0, pend: 0 };
+  }
+  function cloneState(S) {
+    return { tick: S.tick, x: S.x, speed: S.speed, mirror: S.mirror, hold: S.hold, dead: S.dead, done: S.done, coins: S.coins,
+      used: S.used.slice(), P: S.P.map(function (p) { return { y: p.y, vy: p.vy, g: p.g, mode: p.mode, mini: p.mini, ground: p.ground, buf: p.buf, rt: p.rt, dash: p.dash }; }),
+      ev: null, cause: S.cause, pad: S.pad, pend: 0 };
+  }
+  function ev(S, a, b, c, d) { if (S.ev) S.ev.push([a, b, c, d]); }
+  function die(S, cause, pi) { S.dead = true; S.cause = cause; S.deadP = pi; ev(S, 'die', pi); }
+
+  function jumpScale(p) {
+    var s = 1;
+    if (p.mode === SHIP || p.mode === UFO || p.mode === SWING) s = 0.62; else if (p.mode === BALL) s = 0.8;
+    if (p.mini) s *= 0.8;
+    return s;
+  }
+  function applyOrb(S, p, o) {
+    var s = jumpScale(p); p.ground = false; p.rt = 0; p.dash = false;
+    switch (o.kind) {
+      case 'yellow': p.vy = p.g * JV * s; break;
+      case 'pink': p.vy = p.g * JV * 0.72 * s; break;
+      case 'red': p.vy = p.g * JV * 1.36 * s; break;
+      case 'blue': p.g = -p.g; p.vy = -p.g * 7; break;
+      case 'green': p.g = -p.g; p.vy = p.g * JV * 0.9 * s; break;
+      case 'black': p.vy = -p.g * 24; break;
+      case 'dash': p.dash = true; p.vy = 0; break;
+    }
+    ev(S, 'orb', o.cx, o.cy, o.kind);
+  }
+  function applyPad(S, p, o) {
+    var s = jumpScale(p); p.ground = false; p.rt = 0;
+    switch (o.kind) {
+      case 'yellow': p.vy = p.g * 28 * s; break;
+      case 'pink': p.vy = p.g * 17.5 * s; break;
+      case 'red': p.vy = p.g * 34.5 * s; break;
+      case 'blue': p.g = -p.g; p.vy = -p.g * 8; break;
+    }
+    ev(S, 'pad', o.x + 0.5, o.y + 0.5, o.kind);
+  }
+  function applyPortal(L, S, p, o) {
+    var k = o.kind, i, q;
+    if (MODE_CH[k] !== undefined) {
+      for (i = 0; i < S.P.length; i++) {
+        q = S.P[i]; q.mode = MODE_CH[k]; q.rt = 0; q.dash = false;
+        if (q.vy > 11) q.vy = 11; if (q.vy < -11) q.vy = -11;
+      }
+    } else if (k === 'D' || k === 'F') {
+      var v = k === 'D' ? 1 : -1;
+      for (i = 0; i < S.P.length; i++) { q = S.P[i]; var ng = i === 0 ? v : -v; if (q.g !== ng) { q.g = ng; q.vy *= 0.5; q.ground = false; } }
+    } else if (SPEED_CH[k] !== undefined) S.speed = SPEED_CH[k];
+    else if (k === 'm' || k === 'n') { for (i = 0; i < S.P.length; i++) S.P[i].mini = k === 'm'; }
+    else if (k === 'I' || k === 'i') S.mirror = k === 'I';
+    else if (k === 'T') S.pend = 1;
+    else if (k === 't') S.pend = -1;
+    else if (k === 'E') { ev(S, 'tp', S.x, p.y, o.ty); p.y = o.ty; }
+    ev(S, 'portal', o.x + 0.5, o.y + 0.5, k);
+  }
+  function trigger(L, S, p, o) {
+    var k = o.k;
+    if (k === 'coin') { S.used[o.id] = 1; S.coins |= 1 << o.idx; ev(S, 'coin', o.cx, o.cy); }
+    else if (k === 'orb') { if (!p.buf) return; S.used[o.id] = 1; p.buf = false; applyOrb(S, p, o); }
+    else if (k === 'pad') { S.used[o.id] = 1; applyPad(S, p, o); }
+    else if (k === 'portal') { S.used[o.id] = 1; applyPortal(L, S, p, o); }
+  }
+  function solid(L, c, r) { return c >= 0 && c < L.W && r >= 0 && r < GH && L.grid[c * GH + r] === 1; }
+
+  function spiderTP(L, S, p, half) {
+    var x = S.x, cols = [Math.floor(x - 0.3), Math.floor(x + 0.3)], y0 = p.y, t, r, i;
+    if (p.g === 1) {
+      t = CEIL;
+      for (i = 0; i < 2; i++) for (r = Math.ceil(p.y + half - 1e-6); r < GH; r++) if (solid(L, cols[i], r)) { t = Math.min(t, r); break; }
+      p.y = t - half;
+    } else {
+      t = 0;
+      for (i = 0; i < 2; i++) for (r = Math.floor(p.y - half + 1e-6) - 1; r >= 0; r--) if (solid(L, cols[i], r)) { t = Math.max(t, r + 1); break; }
+      p.y = t + half;
+    }
+    p.g = -p.g; p.vy = 0; p.ground = true;
+    ev(S, 'tp', x, y0, p.y);
+  }
+
+  function hitsHazard(o, x, y, hh) {
+    if (o.k === 'spike') return x + hh > o.x0 && x - hh < o.x1 && y + hh > o.y0 && y - hh < o.y1;
+    var dx = Math.max(Math.abs(x - o.cx) - hh, 0), dy = Math.max(Math.abs(y - o.cy) - hh, 0);
+    return dx * dx + dy * dy < o.hr * o.hr;
+  }
+
+  function stepPlayer(L, S, p, vx, pi) {
+    var x = S.x, hold = S.hold, size = p.mini ? 0.6 : 1, half = size / 2;
+    var c0 = Math.floor(x - half), c1 = Math.floor(x + half), c, i, list, o, g, r;
+    // 1. triggers at current position
+    for (c = c0; c <= c1; c++) {
+      if (c < 0 || c >= L.W) continue; list = L.col[c];
+      for (i = 0; i < list.length; i++) {
+        o = list[i]; if (o.id === undefined || S.used[o.id]) continue;
+        if (x + half <= o.x0 || x - half >= o.x1 || p.y + half <= o.y0 || p.y - half >= o.y1) continue;
+        trigger(L, S, p, o);
+      }
+    }
+    size = p.mini ? 0.6 : 1; half = size / 2; g = p.g;
+    // 2. input actions
+    if (p.dash && !hold) p.dash = false;
+    if (!p.dash) switch (p.mode) {
+      case CUBE: if (p.ground && hold) { p.vy = g * JV * (p.mini ? 0.8 : 1); p.ground = false; p.buf = false; ev(S, 'jump', pi); } break;
+      case ROBOT: if (p.ground && hold) { p.vy = g * 12.4 * (p.mini ? 0.85 : 1); p.rt = 0.2; p.ground = false; p.buf = false; ev(S, 'jump', pi); } break;
+      case BALL: if (p.ground && p.buf) { p.g = g = -g; p.vy = -g * 5; p.ground = false; p.buf = false; ev(S, 'flip', pi); } break;
+      case UFO: if (p.buf) { p.vy = g * (p.mini ? 10 : 12.5); p.buf = false; p.ground = false; ev(S, 'jump', pi); } break;
+      case SPIDER: if (p.ground && p.buf) { spiderTP(L, S, p, half); g = p.g; p.buf = false; } break;
+      case SWING: if (p.buf) { p.g = g = -g; p.vy *= 0.45; p.buf = false; ev(S, 'flip', pi); } break;
+    }
+    // 3. integrate
+    var fall;
+    if (p.dash) p.vy = 0;
+    else switch (p.mode) {
+      case CUBE: case SPIDER: p.vy -= g * G_CUBE * DT; if (-p.vy * g > 28) p.vy = -g * 28; break;
+      case ROBOT: if (p.rt > 0 && hold) p.rt -= DT; else { p.rt = 0; p.vy -= g * G_CUBE * DT; } if (-p.vy * g > 28) p.vy = -g * 28; break;
+      case SHIP: p.vy += (hold ? g * 32 : -g * 28) * DT * (p.mini ? 1.25 : 1); if (p.vy > 12.5) p.vy = 12.5; if (p.vy < -12.5) p.vy = -12.5; break;
+      case BALL: p.vy -= g * 60 * DT; if (-p.vy * g > 20) p.vy = -g * 20; break;
+      case UFO: p.vy -= g * 50 * DT; if (-p.vy * g > 14) p.vy = -g * 14; break;
+      case WAVE: p.vy = (hold ? g : -g) * vx * (p.mini ? 2 : 1); break;
+      case SWING: p.vy -= g * 42 * DT; if (p.vy > 11) p.vy = 11; if (p.vy < -11) p.vy = -11; break;
+    }
+    p.y += p.vy * DT;
+    // 4. collide
+    p.ground = false;
+    if (p.y - half < 0) { p.y = half; if (p.vy < 0) p.vy = 0; if (g === 1) p.ground = true; }
+    if (p.y + half > CEIL) { p.y = CEIL - half; if (p.vy > 0) p.vy = 0; if (g === -1) p.ground = true; }
+    var headOK = p.mode === SHIP || p.mode === UFO || p.mode === SWING;
+    var cc0 = Math.floor(x - half + 1e-6), cc1 = Math.floor(x + half - 1e-6);
+    var r0 = Math.floor(p.y - half + 1e-6), r1 = Math.floor(p.y + half - 1e-6);
+    for (c = cc0; c <= cc1; c++) {
+      if (c < 0 || c >= L.W) continue;
+      for (r = r0; r <= r1; r++) {
+        if (r < 0 || r >= GH || L.grid[c * GH + r] !== 1) continue;
+        var top = r + 1, bot = r;
+        if (p.y - half >= top - 1e-6 || p.y + half <= bot + 1e-6) continue;
+        if (p.mode === WAVE) {
+          var wh = size * 0.22 + S.pad;
+          if (x + wh > c && x - wh < c + 1 && p.y + wh > bot && p.y - wh < top) return die(S, 'block', pi);
+          continue;
+        }
+        var feetPen = g === 1 ? top - (p.y - half) : (p.y + half) - bot;
+        var headPen = g === 1 ? (p.y + half) - bot : top - (p.y - half);
+        var vrel = p.vy * g, tol = 0.34 * size + Math.abs(p.vy) * DT - S.pad;
+        if (vrel <= 1e-6 && feetPen <= tol) { p.y = g === 1 ? top + half : bot - half; p.vy = 0; p.ground = true; continue; }
+        if (headOK && vrel >= -1e-6 && headPen <= tol) { p.y = g === 1 ? bot - half : top + half; p.vy = 0; continue; }
+        var ih = 0.15 * size + S.pad;
+        if (x + ih > c && x - ih < c + 1 && p.y + ih > bot && p.y - ih < top) return die(S, 'block', pi);
+      }
+    }
+    // 5. hazards
+    var hh = (p.mode === WAVE ? size * 0.22 : size * 0.4) + S.pad;
+    for (c = c0; c <= c1; c++) {
+      if (c < 0 || c >= L.W) continue; list = L.col[c];
+      for (i = 0; i < list.length; i++) {
+        o = list[i];
+        if ((o.k === 'spike' || o.k === 'saw') && hitsHazard(o, x, p.y, hh)) return die(S, o.k, pi);
+      }
+    }
+  }
+
+  function step(L, S, hold) {
+    if (S.dead || S.done) return;
+    var i;
+    if (hold !== S.hold) { for (i = 0; i < S.P.length; i++) { S.P[i].buf = hold; } S.hold = hold; }
+    S.tick++;
+    var vx = SPEEDS[S.speed];
+    S.x += vx * DT;
+    for (i = 0; i < S.P.length; i++) { stepPlayer(L, S, S.P[i], vx, i); if (S.dead) return; }
+    if (S.pend === 1 && S.P.length === 1) {
+      var a = S.P[0];
+      S.P.push({ y: CEIL - a.y, vy: -a.vy, g: -a.g, mode: a.mode, mini: a.mini, ground: a.ground, buf: a.buf, rt: a.rt, dash: a.dash });
+    } else if (S.pend === -1 && S.P.length === 2) S.P.pop();
+    S.pend = 0;
+    if (S.x >= L.endX) { S.done = true; ev(S, 'done'); }
+  }
+
+  return { DT: DT, CEIL: CEIL, GH: GH, SPEEDS: SPEEDS, MODE_NAMES: MODE_NAMES, MODE_CH: MODE_CH, SPEED_CH: SPEED_CH,
+    CUBE: CUBE, SHIP: SHIP, BALL: BALL, UFO: UFO, WAVE: WAVE, ROBOT: ROBOT, SPIDER: SPIDER, SWING: SWING,
+    buildLevel: buildLevel, newState: newState, cloneState: cloneState, step: step, solid: solid };
+})();
+if (typeof module !== 'undefined') module.exports = SL;
