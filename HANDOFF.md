@@ -6,8 +6,9 @@ and the level DSL are in `CLAUDE.md`; the commands and file map are in
 
 ## State
 
-The repo builds and tests with Node alone. `npm test` passes: 15 verifier
-lines `OK`, three demos `DONE coins=7`. The scaffolding changed no
+The repo builds with Node alone; `npm test` also needs an installed
+Chrome, Chromium or Edge. `npm test` passes: 15 verifier lines `OK`, three
+demos `DONE coins=7`, seven smoke lines `OK`. The scaffolding changed no
 gameplay: `build.js` writes an `index.html` byte-identical to the one the
 original `build.py` wrote from the same sources (checked 2026-12-04).
 
@@ -24,14 +25,10 @@ publishing is out of scope until the owner asks.
 - **Where the repo lives**: GitHub or Azure DevOps. Until then there is no
   remote, no push and no CI config. `npm test` is the single entry point
   either host will call.
-- **Whether `npm test` should also run the build.** It does not today, so
-  a broken `build.js` or a lost `// @node-only` marker shows only on
-  `npm run build`.
 
 ## Backlog candidates: none approved, ask before starting any
 
 - Slopes, the largest mechanic missing versus the genre.
-- A browser smoke test using the `window.__SL` hook, runnable headless.
 - More tracks; a difficulty pass on the existing three after hand-play
   notes.
 - Level editor; moving objects and color triggers; player color or icon
@@ -48,8 +45,15 @@ publishing is out of scope until the owner asks.
 
 ## Known rough edges
 
-- No browser test is in the repo. The chat session used a throwaway
-  Playwright script against system Chrome; it was not carried over.
+- The smoke test, `smoke.js`, checks boot, the three demo replays, one
+  no-input attempt from the Play button, a painted canvas and page errors.
+  It presses no key, plays no audio, and does not cover practice mode,
+  pause, the field guide or the track-clear screen.
+- The game pauses a run when the page is hidden. Headless Edge 158 hid the
+  page in about 1 smoke run in 6 until `smoke.js` reused the browser's
+  first tab and passed the anti-backgrounding flags; 30 of 30 runs then
+  passed (2026-12-04). A `play: FAIL` line showing `paused=true
+  hidden=true` is that, not a game bug.
 - Gate badges always draw at mid-height; the row a gate symbol sits on is
   ignored for everything except warp gates.
 - Crawler teleport checks hazards only at the destination, not along the

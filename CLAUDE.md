@@ -2,17 +2,19 @@
 
 An original one-button auto-runner. The deliverable is one self-contained
 `index.html`, built from the sources here. Node 22 or later, zero
-dependencies.
+dependencies; the smoke test also needs an installed Chrome, Chromium or
+Edge.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | The single entry point: the verifier, then a check that `demos.js` matches what `mkdemo.js` generates. Non-zero on any failure. |
+| `npm test` | The single entry point, and what CI runs: the verifier, a check that `demos.js` matches what `mkdemo.js` generates, the build, then the smoke test. Non-zero on any failure. |
 | `npm run build` | `build.js` inlines `core.js`, `levels.js`, `demos.js` and `ui.js` into `shell.html` and writes `index.html` (ignored by git, byte-reproducible). |
 | `npm run verify` | `solve.js`: five lines per track, each must say `OK`. `node solve.js 1` runs one track by index. |
 | `npm run demos` | `mkdemo.js` regenerates `demos.js`; every track must print `DONE coins=7`. On failure it leaves `demos.js` untouched. |
 | `npm run diag` | Sanity check that no input and always-hold both die early on every track. |
+| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser: seven lines, each must say `OK`. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. |
 
 `solver.js` is the search both `solve.js` and `mkdemo.js` use. `demos.js`
 is generated: never edit it by hand.
@@ -40,8 +42,8 @@ is generated: never edit it by hand.
 5. **The game is original work**: own name, art, levels and synthesized
    music. Do not copy Geometry Dash levels, icons, names, sounds or music.
 6. **`ui.js` exposes `window.__SL = { G, begin, LV, ff }`** as a test
-   hook; `ff(x)` fast-forwards the current demo to world x. Keep it for
-   browser tests.
+   hook; `ff(x)` fast-forwards the current demo to world x. `smoke.js`
+   drives the page through it.
 7. **A line that exists only for Node ends with `// @node-only`**, as the
    `module.exports` lines in `core.js` and `levels.js` do. The build
    blanks marked lines and fails on an unmarked `module.exports` or

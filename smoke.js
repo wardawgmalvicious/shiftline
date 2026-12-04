@@ -1,0 +1,216 @@
+'use strict';
+// Browser smoke test. Loads the built index.html in headless Chrome, Chromium
+// or Edge over the DevTools protocol, using only Node's built-in WebSocket,
+// and checks that the page boots, that every recorded demo clears its track
+// with all coins on the same tick as in Node, and that a run started from the
+// Play button with no input dies and respawns. Prints one line per check and
+// exits non-zero on any FAIL, on a page error, or when no browser is found.
+//   node smoke.js   tests the index.html on disk: run `npm run build` first
+// The browser is SHIFTLINE_BROWSER, else CHROME_BIN, else the first installed
+// one from candidates().
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('child_process');
+const { pathToFileURL } = require('url');
+const SL = require('./core.js'), LEVELS = require('./levels.js');
+
+const INDEX = path.join(__dirname, 'index.html');
+const STEP_MS = 30000;  // limit for the browser to start, and for the page to load
+const PLAY_MS = 30000;  // limit for the no-input run to die and respawn
+
+function candidates() {
+  const env = process.env, out = [env.SHIFTLINE_BROWSER, env.CHROME_BIN];
+  if (process.platform === 'win32') {
+    [env.PROGRAMFILES, env['PROGRAMFILES(X86)'], env.LOCALAPPDATA].forEach((root) => {
+      if (!root) return;
+      out.push(path.join(root, 'Google', 'Chrome', 'Application', 'chrome.exe'));
+      out.push(path.join(root, 'Microsoft', 'Edge', 'Application', 'msedge.exe'));
+    });
+  } else if (process.platform === 'darwin') {
+    out.push('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+    out.push('/Applications/Chromium.app/Contents/MacOS/Chromium');
+    out.push('/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge');
+  } else {
+    (env.PATH || '').split(path.delimiter).forEach((dir) => {
+      if (!dir) return;
+      ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'].forEach((name) => out.push(path.join(dir, name)));
+    });
+  }
+  return out.filter(Boolean);
+}
+
+// What Node says each demo does: the browser must agree exactly.
+function expectedRuns() {
+  const text = fs.readFileSync(path.join(__dirname, 'demos.js'), 'utf8');
+  const gaps = JSON.parse(text.slice(text.indexOf('['), text.lastIndexOf(']') + 1));
+  return LEVELS.map((def, i) => {
+    const L = SL.buildLevel(def), S = SL.newState(L);
+    let t = 0, di = 0, hold = false;
+    const tog = gaps[i].map((g) => (t += g * 8));
+    while (!S.dead && !S.done) { while (di < tog.length && tog[di] <= S.tick) { hold = !hold; di++; } SL.step(L, S, hold); }
+    return { name: def.name, done: !!S.done, dead: !!S.dead, coins: S.coins, tick: S.tick };
+  });
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function within(promise, ms, what) {
+  let timer;
+  const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(what + ' did not finish in ' + ms / 1000 + 's')), ms); });
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+
+// With --remote-debugging-port=0 the browser writes the port it chose, then
+// the browser endpoint's path, to DevToolsActivePort in its profile folder.
+async function devtoolsUrl(profile, child) {
+  const file = path.join(profile, 'DevToolsActivePort');
+  for (;;) {
+    if (child.exitCode !== null) throw new Error('the browser exited with code ' + child.exitCode + ' before opening DevTools');
+    if (fs.existsSync(file)) {
+      const lines = fs.readFileSync(file, 'utf8').split('\n');
+      if (lines.length >= 2 && lines[1].trim()) return 'ws://127.0.0.1:' + lines[0].trim() + lines[1].trim();
+    }
+    await sleep(50);
+  }
+}
+
+function connect(url) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(url), pending = new Map(), handlers = [];
+    let nextId = 0;
+    function send(method, params, sessionId) {
+      return new Promise((res, rej) => {
+        const id = ++nextId;
+        pending.set(id, { res, rej, method });
+        ws.send(JSON.stringify({ id, method, params: params || {}, sessionId }));
+      });
+    }
+    ws.onopen = () => resolve({ send, on: (fn) => handlers.push(fn), close: () => ws.close() });
+    ws.onerror = () => reject(new Error('could not open the DevTools socket at ' + url));
+    ws.onclose = () => pending.forEach((p) => p.rej(new Error(p.method + ': the DevTools socket closed')));
+    ws.onmessage = (m) => {
+      const msg = JSON.parse(m.data);
+      if (!msg.id) { handlers.forEach((fn) => fn(msg)); return; }
+      const p = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) p.rej(new Error(p.method + ': ' + msg.error.message)); else p.res(msg.result);
+    };
+  });
+}
+
+async function run(cdp, errors) {
+  let failed = false;
+  const line = (name, ok, detail) => { if (!ok) failed = true; console.log('  ' + name + ': ' + (ok ? 'OK' : 'FAIL') + (detail ? ' ' + detail : '')); };
+
+  // Use the tab the browser opened. A second tab can leave the page hidden,
+  // and the game pauses a run when the page is hidden.
+  const { targetInfos } = await cdp.send('Target.getTargets');
+  const tab = targetInfos.find((t) => t.type === 'page');
+  if (!tab) throw new Error('the browser opened no tab');
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: tab.targetId, flatten: true });
+  const send = (method, params) => cdp.send(method, params, sessionId);
+  const evaluate = async (expression) => {
+    const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error('page script threw: ' + ((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text));
+    return r.result.value;
+  };
+
+  let loaded;
+  const load = new Promise((resolve) => { loaded = resolve; });
+  cdp.on((msg) => {
+    if (msg.sessionId !== sessionId) return;
+    if (msg.method === 'Page.loadEventFired') loaded();
+    else if (msg.method === 'Runtime.exceptionThrown') {
+      const d = msg.params.exceptionDetails;
+      errors.push((d.exception && d.exception.description) || d.text);
+    } else if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') {
+      errors.push('console.error: ' + msg.params.args.map((a) => a.value || a.description || '').join(' '));
+    }
+  });
+  await send('Runtime.enable');
+  await send('Page.enable');
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  const nav = await send('Page.navigate', { url: pathToFileURL(INDEX).href });
+  if (nav.errorText) throw new Error('could not open index.html: ' + nav.errorText);
+  await within(load, STEP_MS, 'loading index.html');
+
+  const boot = await evaluate(`(() => {
+    const h = window.__SL;
+    if (!h) return { hook: false };
+    return { hook: ['G', 'begin', 'LV', 'ff'].every((k) => k in h), tracks: h.LV.length, mode: h.G.mode,
+      menu: !document.getElementById('menu').classList.contains('hidden'),
+      cards: document.querySelectorAll('#cards .card').length };
+  })()`);
+  line('boot', boot.hook && boot.tracks === LEVELS.length && boot.mode === 'menu' && boot.menu && boot.cards === LEVELS.length,
+    boot.hook ? 'tracks=' + boot.tracks + ' mode=' + boot.mode + ' cards=' + boot.cards : 'window.__SL is missing or incomplete');
+  if (!boot.hook) return false;
+
+  // One evaluate per track, so no animation frame runs between begin and the read.
+  const want = expectedRuns();
+  for (let i = 0; i < want.length; i++) {
+    const got = await evaluate(`(() => {
+      const h = window.__SL; h.begin(${i}, 'demo'); h.ff(1e9);
+      const S = h.G.S; return { done: !!S.done, dead: !!S.dead, coins: S.coins, tick: S.tick };
+    })()`);
+    const w = want[i];
+    const same = got.done === w.done && got.dead === w.dead && got.coins === w.coins && got.tick === w.tick;
+    line('demo ' + w.name, same && got.done && got.coins === 7,
+      (got.done ? 'DONE' : 'DIED') + ' coins=' + got.coins + ' tick=' + got.tick + (same ? '' : ', but Node has ' + (w.done ? 'DONE' : 'DIED') + ' coins=' + w.coins + ' tick=' + w.tick));
+  }
+
+  // A real run on the frame loop: back to the menu, press Play, touch nothing.
+  await evaluate(`(() => { window.__SL.begin(0, 'menu'); document.querySelector('#cards .card [data-a="play"]').click(); })()`);
+  const readPlay = '(() => { const G = window.__SL.G; return { mode: G.mode, attempts: G.attempts, paused: G.paused, x: G.S.x, time: G.time, hidden: document.hidden }; })()';
+  let play = await evaluate(readPlay);
+  const began = play.mode === 'play' && play.attempts === 1;
+  const t0 = Date.now();
+  while (began && play.attempts < 2 && Date.now() - t0 < PLAY_MS) {
+    await sleep(100);
+    play = await evaluate(readPlay);
+  }
+  line('play', began && play.attempts >= 2,
+    !began ? 'the Play button left mode=' + play.mode + ' attempts=' + play.attempts
+      : play.attempts >= 2 ? 'died and respawned in ' + ((Date.now() - t0) / 1000).toFixed(1) + 's'
+      : 'no death within ' + PLAY_MS / 1000 + 's: mode=' + play.mode + ' paused=' + play.paused + ' x=' + play.x.toFixed(1) + ' clock=' + play.time.toFixed(1) + 's hidden=' + play.hidden);
+
+  const painted = await evaluate(`(() => {
+    const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const seen = new Set();
+    for (let i = 0; i < d.length; i += 4 * 101) if (d[i + 3]) seen.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]);
+    return { w: c.width, h: c.height, colours: seen.size };
+  })()`);
+  line('canvas', painted.colours > 1, painted.w + 'x' + painted.h + ' colours=' + painted.colours);
+
+  line('page errors', errors.length === 0, errors.length ? errors.length + '\n    ' + errors.join('\n    ') : 'none');
+  return !failed;
+}
+
+async function main() {
+  if (!fs.existsSync(INDEX)) throw new Error('index.html is missing. Run: npm run build');
+  const exe = candidates().find((p) => fs.existsSync(p));
+  if (!exe) throw new Error('no Chrome, Chromium or Edge found. Set SHIFTLINE_BROWSER to the browser executable');
+
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'shiftline-smoke-'));
+  const child = spawn(exe, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run',
+    '--no-default-browser-check', '--disable-gpu', '--mute-audio', '--window-size=1280,720',
+    // Keep the page visible and its frames running: a hidden page pauses the run.
+    '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling',
+    '--disable-features=CalculateNativeWinOcclusion', 'about:blank'], { stdio: 'ignore' });
+  const exited = new Promise((resolve) => child.once('exit', resolve));
+  let cdp;
+  try {
+    cdp = await connect(await within(devtoolsUrl(profile, child), STEP_MS, 'starting ' + exe));
+    const { product } = await cdp.send('Browser.getVersion');
+    console.log('== smoke: ' + product);
+    const errors = [];
+    return await run(cdp, errors);
+  } finally {
+    if (cdp) { await cdp.send('Browser.close').catch(() => {}); cdp.close(); }
+    if (child.exitCode === null) { await Promise.race([exited, sleep(3000)]); if (child.exitCode === null) child.kill(); await exited; }
+    // The browser can hold files in its profile for a moment after it exits.
+    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) { console.error('left the temporary profile at ' + profile + ': ' + e.message); }
+  }
+}
+
+main().then((ok) => { process.exitCode = ok ? 0 : 1; }, (e) => { console.error('smoke test failed: ' + e.message); process.exitCode = 1; });

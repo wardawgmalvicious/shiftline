@@ -11,6 +11,7 @@ claude.ai artifact
 ## Build and play
 
 Needs Node 22 or later. There are no dependencies, so no install step.
+`npm test` also needs an installed Chrome, Chromium or Edge.
 
 ```powershell
 npm run build
@@ -23,13 +24,23 @@ Start-Process index.html
 npm test
 ```
 
-`npm test` runs the level verifier (15 lines, each must say `OK`) and checks
-that the recorded demos in `demos.js` match what `mkdemo.js` generates. It
-exits non-zero on any failure. After a change to `core.js` or `levels.js`,
+`npm test` runs the level verifier (15 lines, each must say `OK`), checks
+that the recorded demos in `demos.js` match what `mkdemo.js` generates,
+builds `index.html`, and runs the browser smoke test on it. It exits
+non-zero on any failure. After a change to `core.js` or `levels.js`,
 run `npm run demos` first to re-record the demos.
 
 Passing means every track is beatable with human-scale timing windows and
-all coins are reachable. It does not mean a track is fun or fairly paced.
+all coins are reachable, and that the built page boots, replays each demo
+to the same tick as Node, and runs a played attempt without a page error.
+It does not mean a track is fun or fairly paced.
+
+The smoke test fails with `no Chrome, Chromium or Edge found` when it
+finds no browser. Point it at one:
+
+```powershell
+$env:SHIFTLINE_BROWSER = 'C:\path\to\chrome.exe'; npm test
+```
 
 ## Files
 
@@ -45,5 +56,6 @@ all coins are reachable. It does not mean a track is fun or fairly paced.
 | `solve.js` | Level verifier (`npm run verify`). |
 | `mkdemo.js` | Demo recorder (`npm run demos`). |
 | `diag.js` | Sanity check that doing nothing, or holding forever, dies early. |
+| `smoke.js` | Browser smoke test of the built `index.html` (`npm run smoke`), over the DevTools protocol with no dependencies. |
 
 `CLAUDE.md` holds the invariants and the level DSL reference.

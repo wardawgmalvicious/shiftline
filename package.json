@@ -11,6 +11,7 @@
     "verify": "node solve.js",
     "demos": "node mkdemo.js",
     "diag": "node diag.js",
-    "test": "node solve.js && node mkdemo.js --check"
+    "smoke": "node smoke.js",
+    "test": "node solve.js && node mkdemo.js --check && node build.js && node smoke.js"
   }
 }
