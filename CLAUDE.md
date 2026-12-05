@@ -9,12 +9,13 @@ Edge.
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | The single entry point for the game's checks, and what `test.yml` runs in CI (`pre-commit.yml` also runs the hooks there: gitleaks, actionlint, zizmor): the verifier, a check that `demos.js` matches what `mkdemo.js` generates, the build, then the smoke test. Non-zero on any failure. |
-| `npm run build` | `build.js` inlines `core.js`, `levels.js`, `demos.js` and `ui.js` into `shell.html` and writes `index.html` (ignored by git, byte-reproducible). |
+| `npm test` | The single entry point for the game's checks, and what `test.yml` runs in CI (`pre-commit.yml` also runs the hooks there: gitleaks, actionlint, zizmor): the state-field check, the verifier, a check that `demos.js` matches what `mkdemo.js` generates, the build, then the smoke test. Non-zero on any failure. |
+| `npm run fields` | `checkstate.js`: three lines, each must say `OK`. Checks invariant 2: every state and player field is copied by `cloneState()`, given to the twin, and changes `key()`, bar the fields its `NOT_KEYED` list excuses with a reason. |
+| `npm run build` | `build.js` inlines `core.js`, `levels.js`, `demos.js` and `ui.js` into `shell.html` and writes `index.html` (ignored by git, byte-reproducible). It refuses a `core.js` that breaks invariant 1, and a page that breaks invariant 4. |
 | `npm run verify` | `solve.js`: five lines per track, each must say `OK`. `node solve.js 1` runs one track by index. |
 | `npm run demos` | `mkdemo.js` regenerates `demos.js`; every track must print `DONE coins=7`. On failure it leaves `demos.js` untouched. |
 | `npm run diag` | Sanity check that no input and always-hold both die early on every track. |
-| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser: seven lines, each must say `OK`. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. |
+| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser: eight lines, each must say `OK`, one of them a run with `localStorage` refused. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. |
 
 `solver.js` is the search both `solve.js` and `mkdemo.js` use. `demos.js`
 is generated: never edit it by hand.
@@ -24,11 +25,13 @@ is generated: never edit it by hand.
 1. **`core.js` stays DOM-free and deterministic**: no `Math.random`, no
    clocks, only basic arithmetic and `Math.floor/ceil/round/abs/min/max`.
    The demos and the solver depend on Node and every browser producing
-   identical runs.
+   identical runs. `build.js` refuses any other `Math.` call and any
+   clock, timer, random or page global in `core.js`.
 2. **Simulation state is plain data, copied by hand.** A new state or
    player field must be added in all of: `cloneState()` in `core.js`, the
    twin spawn inside `step()` in `core.js`, and `key()` in `solver.js`.
-   Miss one and the solver and practice checkpoints silently go wrong.
+   Miss one and the solver and practice checkpoints silently go wrong;
+   `checkstate.js`, run by `npm test`, catches it.
 3. **Any change to `core.js` or `levels.js` invalidates `demos.js`.** Run
    `npm run demos`, then `npm test`, and do not ship unless all 15
    verifier lines are `OK` and all three demos print `DONE coins=7`.
@@ -38,7 +41,10 @@ is generated: never edit it by hand.
    other hosts; no `alert`, `confirm` or `prompt`; no downloads;
    `localStorage` only inside `try/catch` (key `shiftline.v1`); audio may
    start only from a click handler; `viewport-fit=cover` needs the
-   safe-area padding already in `shell.html`.
+   safe-area padding already in `shell.html`. `build.js` refuses a page
+   that breaks the hosts, dialog, network, download or safe-area rules,
+   and `smoke.js` plays the page with `localStorage` refused; nothing
+   checks the audio rule.
 5. **The game is original work**: own name, art, levels and synthesized
    music. Do not copy Geometry Dash levels, icons, names, sounds or music.
 6. **`ui.js` exposes `window.__SL = { G, begin, LV, ff }`** as a test

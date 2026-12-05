@@ -7,10 +7,11 @@ and the level DSL are in `CLAUDE.md`; the commands and file map are in
 ## State
 
 The repo builds with Node alone; `npm test` also needs an installed
-Chrome, Chromium or Edge. `npm test` passes: 15 verifier lines `OK`, three
-demos `DONE coins=7`, seven smoke lines `OK`. The scaffolding changed no
-gameplay: `build.js` writes an `index.html` byte-identical to the one the
-original `build.py` wrote from the same sources (checked 2026-12-04).
+Chrome, Chromium or Edge. `npm test` passes: 3 state-field lines `OK`, 15
+verifier lines `OK`, three demos `DONE coins=7`, eight smoke lines `OK`.
+The scaffolding changed no gameplay: `build.js` writes an `index.html`
+byte-identical to the one the original `build.py` wrote from the same
+sources (checked 2026-12-04).
 
 The published artifact is this repo's build (checked 2026-12-04). Its
 served page at version `1796396083-30dd` is byte-identical to a fresh
