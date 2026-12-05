@@ -42,6 +42,36 @@ const sorted = (o) => Object.keys(o).sort().join(',');
 const L = SL.buildLevel(LEVELS[0]);
 const problems = { cloneState: [], twin: [], key: [] };
 
+// Fields a run sets that newState() does not create, each with its reason.
+const LATE_FIELDS = { deadP: 'set by die() alone, and the search never clones or keys a dead state' };
+
+// A field first set during a run escapes every check built on newState(), so
+// walk real runs and refuse any field newState() lacks: each track with no
+// input, to its death, and its recorded demo, to the end. Returns the count.
+function walkRuns(knownState, knownPlayer) {
+  const text = require('fs').readFileSync(require('path').join(__dirname, 'demos.js'), 'utf8');
+  const gaps = JSON.parse(text.slice(text.indexOf('['), text.lastIndexOf(']') + 1));
+  const late = new Set();
+  let runs = 0;
+  LEVELS.forEach((def, li) => {
+    const L2 = SL.buildLevel(def);
+    for (const demo of [[], gaps[li]]) {
+      let t = 0, di = 0, hold = false;
+      const tog = demo.map((g) => (t += g * 8)), S = SL.newState(L2);
+      while (!S.dead && !S.done) {
+        while (di < tog.length && tog[di] <= S.tick) { hold = !hold; di++; }
+        SL.step(L2, S, hold);
+        for (const f of Object.keys(S)) if (!knownState.has(f) && !(f in LATE_FIELDS)) late.add('S.' + f);
+        for (const p of S.P) for (const f of Object.keys(p)) if (!knownPlayer.has(f)) late.add('P.' + f);
+      }
+      runs++;
+    }
+  });
+  for (const f of late) problems.cloneState.push(f + ' is set during a run but newState() does not create it');
+  for (const f of Object.keys(LATE_FIELDS)) if (knownState.has(f)) problems.cloneState.push('LATE_FIELDS names S.' + f + ', which newState() now creates');
+  return runs;
+}
+
 // 1. cloneState(): every field copied, nothing shared.
 {
   const S = SL.newState(L), stateFields = Object.keys(S).filter((f) => f !== 'P');
@@ -58,7 +88,8 @@ const problems = { cloneState: [], twin: [], key: [] };
   if (C.P === S.P || C.P[0] === S.P[0]) problems.cloneState.push('S.P shared, not copied');
   if (sorted(C.P[0]) !== sorted(S.P[0])) problems.cloneState.push('player fields differ: newState has ' + sorted(S.P[0]) + ', cloneState returns ' + sorted(C.P[0]));
   for (const f of playerFields) if (!same(C.P[0][f], S.P[0][f])) problems.cloneState.push('P.' + f + ' not copied');
-  console.log('cloneState: ' + (problems.cloneState.length ? 'FAIL ' + problems.cloneState.join('; ') : 'OK ' + stateFields.length + ' state fields, ' + playerFields.length + ' player fields'));
+  const runs = walkRuns(new Set(stateFields.concat('P')), new Set(playerFields));
+  console.log('cloneState: ' + (problems.cloneState.length ? 'FAIL ' + problems.cloneState.join('; ') : 'OK ' + stateFields.length + ' state fields, ' + playerFields.length + ' player fields, ' + runs + ' runs walked'));
 }
 
 // 2. Twin spawn: the second player gets every field the first has. The run
