@@ -72,7 +72,7 @@ function walkRuns(knownState, knownPlayer) {
   return runs;
 }
 
-// 1. cloneState(): every field copied, nothing shared.
+// 1. cloneState(): every field copied, no object shared.
 {
   const S = SL.newState(L), stateFields = Object.keys(S).filter((f) => f !== 'P');
   for (const f of stateFields) S[f] = bump(S[f]);
@@ -84,8 +84,9 @@ function walkRuns(knownState, knownPlayer) {
     const want = f in RESET_BY_CLONE ? RESET_BY_CLONE[f] : S[f];
     if (!same(C[f], want)) problems.cloneState.push('S.' + f + ' not copied');
   }
-  if (C.used === S.used) problems.cloneState.push('S.used shared, not copied');
+  for (const f of stateFields) if (S[f] !== null && typeof S[f] === 'object' && C[f] === S[f]) problems.cloneState.push('S.' + f + ' shared, not copied');
   if (C.P === S.P || C.P[0] === S.P[0]) problems.cloneState.push('S.P shared, not copied');
+  for (const f of playerFields) if (S.P[0][f] !== null && typeof S.P[0][f] === 'object' && C.P[0][f] === S.P[0][f]) problems.cloneState.push('P.' + f + ' shared, not copied');
   if (sorted(C.P[0]) !== sorted(S.P[0])) problems.cloneState.push('player fields differ: newState has ' + sorted(S.P[0]) + ', cloneState returns ' + sorted(C.P[0]));
   for (const f of playerFields) if (!same(C.P[0][f], S.P[0][f])) problems.cloneState.push('P.' + f + ' not copied');
   const runs = walkRuns(new Set(stateFields.concat('P')), new Set(playerFields));
