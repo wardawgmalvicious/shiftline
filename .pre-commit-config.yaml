@@ -1,0 +1,81 @@
+# The baseline the audit-repo skill scaffolds: the hooks that keep a secret
+# or a denylisted name out of a push, so the repo never needs the
+# delete-and-recreate that recreate-repo walks through.
+#
+# Three git hooks, not one: identity-guard gates the commit, its message
+# and the push. pre-commit installs only the types named here, writing no
+# hook for a stage it does not list and saying nothing, so every stage the
+# hooks use is named. default_stages keeps any hook without a stages: key on
+# pre-commit alone.
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
+
+repos:
+  # rev: is a full commit SHA, since a tag can be moved, in the `# frozen:`
+  # form autoupdate writes. Do not run `pre-commit autoupdate --freeze` on
+  # it: that took v8.30.0 for the newest tag, v8.30.1 being off gitleaks'
+  # default branch, and stored the tag object's SHA, not a commit
+  # (2026-10-27). To re-pin, take the `^{}` line of `git ls-remote --tags
+  # <repo> '<tag>' '<tag>^{}'` when there is one, else the plain line.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+        name: Scan staged changes for secrets (gitleaks)
+
+  # identity-guard is the user's Claude Code hook, in the hooks/ folder of
+  # the Claude Code config folder unless IDENTITY_GUARD names another copy,
+  # scanning against the user's identity denylist, which is in no repo. As a
+  # git hook it gates commits whoever makes them, a terminal's or another
+  # tool's included, which its Claude Code side never sees. A clone without
+  # the script, a co-developer's, skips it rather than failing every commit.
+  # bash under a git hook is Git's, not WSL's; a hand run from PowerShell
+  # finds WSL's first, so put Git's usr\bin ahead of PATH for it, or run it
+  # from Git Bash.
+  - repo: local
+    hooks:
+      - id: identity-guard
+        name: Scan staged additions for denylisted identity strings
+        entry: bash -c 'f="${IDENTITY_GUARD:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/identity-guard.sh}"; [ -f "$f" ] || exit 0; exec bash "$f" --git-hook pre-commit' identity-guard
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: identity-guard-message
+        name: Scan the commit message for denylisted identity strings
+        entry: bash -c 'f="${IDENTITY_GUARD:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/identity-guard.sh}"; [ -f "$f" ] || exit 0; exec bash "$f" --git-hook commit-msg "$@"' identity-guard
+        language: system
+        always_run: true
+        stages: [commit-msg]
+      - id: identity-guard-push
+        name: Scan unpushed commits for denylisted identity strings
+        entry: bash -c 'f="${IDENTITY_GUARD:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/identity-guard.sh}"; [ -f "$f" ] || exit 0; exec bash "$f" --git-hook pre-push' identity-guard
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+# The GitHub Actions workflow linters, appended under `repos:` in the repo's
+# .pre-commit-config.yaml where .github/workflows/ holds a workflow.
+# actionlint checks syntax, expressions and types, and runs shellcheck over
+# each run: block where shellcheck is on PATH, as it is on GitHub's Ubuntu
+# images. zizmor checks security: persisted credentials, token permissions,
+# template injection, dangerous triggers. A finding is fixed, or ignored on
+# its line with `# zizmor: ignore[<audit>] <why>`, never by dropping a hook.
+#
+# Each fetches its own pinned copy, so a clone and the CI job need no
+# install: actionlint is built by a Go that pre-commit downloads where none
+# is installed, which took about 3 minutes on a first run and about a second
+# after (pre-commit 4.7.0, 2026-11-20). zizmor's online audits run only with
+# a token in GH_TOKEN, GITHUB_TOKEN or ZIZMOR_GITHUB_TOKEN. Both tags are
+# lightweight, so each rev: is the commit its tag names, the plain line of
+# `git ls-remote --tags <repo> '<tag>'`.
+  - repo: https://github.com/rhysd/actionlint
+    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
+    hooks:
+      - id: actionlint
+        name: Lint GitHub Actions workflows (actionlint)
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: 06a39750ec31860bb44f2acf67182c40016cd1e7  # frozen: v1.32.0
+    hooks:
+      - id: zizmor
+        name: Audit GitHub Actions workflows for security (zizmor)
