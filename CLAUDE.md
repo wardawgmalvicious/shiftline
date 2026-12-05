@@ -11,7 +11,7 @@ Edge.
 | --- | --- |
 | `npm test` | The single entry point for the game's checks, and what `test.yml` runs in CI (`pre-commit.yml` also runs the hooks there: gitleaks, actionlint, zizmor): the state-field check, the verifier, a check that `demos.js` matches what `mkdemo.js` generates, the build, then the smoke test. Non-zero on any failure. |
 | `npm run fields` | `checkstate.js`: three lines, each must say `OK`. Checks invariant 2: every state and player field is copied by `cloneState()`, given to the twin, and changes `key()`, bar the fields its `NOT_KEYED` list excuses with a reason. |
-| `npm run build` | `build.js` inlines `core.js`, `levels.js`, `demos.js` and `ui.js` into `shell.html` and writes `index.html` (ignored by git, byte-reproducible). It refuses a `core.js` that breaks invariant 1, and a page that breaks invariant 4. |
+| `npm run build` | `build.js` inlines `core.js`, `levels.js`, `demos.js` and `ui.js` into `shell.html` and writes `index.html` (ignored by git, byte-reproducible). It refuses a `core.js` that breaks invariant 1 in the ways that invariant lists, and a page that breaks invariant 4's host, dialog, network, download or safe-area rules. |
 | `npm run verify` | `solve.js`: five lines per track, each must say `OK`. `node solve.js 1` runs one track by index. |
 | `npm run demos` | `mkdemo.js` regenerates `demos.js`; every track must print `DONE coins=7`. On failure it leaves `demos.js` untouched. |
 | `npm run diag` | Sanity check that no input and always-hold both die early on every track. |

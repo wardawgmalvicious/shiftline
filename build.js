@@ -40,12 +40,13 @@ const SCRIPT_HOSTS = new Set(['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg
 const PAGE_BANNED = [
   [/(^|[^\w.$])(alert|confirm|prompt)\s*\(|\bwindow\.(alert|confirm|prompt)\b/, 'a blocking dialog (alert, confirm or prompt)'],
   [/\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/, 'a network call'],
-  [/\bdownload\s*=|\.download\b|\bcreateObjectURL\b/, 'a download'],
+  [/\bdownload\s*=|<a\b[^>]*\bdownload\b|\.download\b|\bcreateObjectURL\b/i, 'a download'],
 ];
 
 function checkPage(html) {
   const found = [];
   for (const m of html.matchAll(/\bhttps?:\/\/([^/"'\s)>]+)/g)) if (!PAGE_HOSTS.has(m[1])) found.push('a URL on ' + m[1]);
+  for (const m of html.matchAll(/\b(?:src|href)\s*=\s*["']?\/\/([^/"'\s>]+)|url\(\s*["']?\/\/([^/"'\s)]+)/gi)) found.push('a protocol-relative URL on ' + (m[1] || m[2]));
   for (const m of html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']?([^"'\s>]+)/gi)) {
     const host = (/^https:\/\/([^/]+)/.exec(m[1]) || [])[1];
     if (!SCRIPT_HOSTS.has(host)) found.push('a script from ' + m[1]);
