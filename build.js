@@ -19,7 +19,7 @@ function read(file) {
 // the solver drift from the game: basic arithmetic and these Math functions
 // only, and nothing that reads a clock, a random source, the page or the host.
 const CORE_MATH = new Set(['floor', 'ceil', 'round', 'abs', 'min', 'max']);
-const CORE_BANNED = /\b(Date|performance|crypto|document|window|navigator|globalThis|self|process|setTimeout|setInterval|requestAnimationFrame|queueMicrotask)\b/g;
+const CORE_BANNED = /\b(Date|performance|crypto|Intl|document|window|navigator|globalThis|self|location|localStorage|sessionStorage|innerWidth|innerHeight|devicePixelRatio|screen|matchMedia|process|setTimeout|setInterval|setImmediate|requestAnimationFrame|requestIdleCallback|queueMicrotask)\b/g;
 
 function checkCore(file, src) {
   const found = [];
