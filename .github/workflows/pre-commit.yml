@@ -5,11 +5,10 @@
 # without this a clone lacking them, an outside pull request or a commit
 # made in GitHub's web editor skips them all.
 #
-# identity-guard and lint-briefs run locally only. Each reads a file outside
-# the repo, the user's identity-guard.sh hook or the triage-inbox skill's
-# handoff-status.py, and skips with exit 0 where it is absent, as it is on a
-# runner; a non-verbose hook's line then reads Passed, hiding its skip line,
-# so a green run says nothing about either.
+# identity-guard runs locally only. It reads a file outside the repo, the
+# user's identity-guard.sh hook, and skips with exit 0 where it is absent,
+# as it is on a runner; a non-verbose hook's line then reads Passed, hiding
+# its skip line, so a green run says nothing about it.
 #
 # gitleaks runs as its own step, not as the hook: the hook scans the index
 # (`gitleaks git --pre-commit --staged`), which is empty in CI, so under
