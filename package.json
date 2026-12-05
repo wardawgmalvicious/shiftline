@@ -12,6 +12,7 @@
     "demos": "node mkdemo.js",
     "diag": "node diag.js",
     "smoke": "node smoke.js",
-    "test": "node solve.js && node mkdemo.js --check && node build.js && node smoke.js"
+    "fields": "node checkstate.js",
+    "test": "node checkstate.js && node solve.js && node mkdemo.js --check && node build.js && node smoke.js"
   }
 }
