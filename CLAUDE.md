@@ -9,7 +9,7 @@ Edge.
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | The single entry point, and what CI runs: the verifier, a check that `demos.js` matches what `mkdemo.js` generates, the build, then the smoke test. Non-zero on any failure. |
+| `npm test` | The single entry point for the game's checks, and what `test.yml` runs in CI (`pre-commit.yml` also runs the hooks there: gitleaks, actionlint, zizmor): the verifier, a check that `demos.js` matches what `mkdemo.js` generates, the build, then the smoke test. Non-zero on any failure. |
 | `npm run build` | `build.js` inlines `core.js`, `levels.js`, `demos.js` and `ui.js` into `shell.html` and writes `index.html` (ignored by git, byte-reproducible). |
 | `npm run verify` | `solve.js`: five lines per track, each must say `OK`. `node solve.js 1` runs one track by index. |
 | `npm run demos` | `mkdemo.js` regenerates `demos.js`; every track must print `DONE coins=7`. On failure it leaves `demos.js` untouched. |
