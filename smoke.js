@@ -3,7 +3,8 @@
 // or Edge over the DevTools protocol, using only Node's built-in WebSocket,
 // and checks that the page boots, that every recorded demo clears its track
 // with all coins on the same tick as in Node, and that a run started from the
-// Play button with no input dies and respawns. Prints one line per check and
+// Play button with no input dies and respawns, also with localStorage
+// refused. Prints one line per check and
 // exits non-zero on any FAIL, on a page error, or when no browser is found.
 //   node smoke.js   tests the index.html on disk: run `npm run build` first
 // The browser is SHIFTLINE_BROWSER, else CHROME_BIN, else the first installed
@@ -164,19 +165,23 @@ async function run(cdp, errors) {
   }
 
   // A real run on the frame loop: back to the menu, press Play, touch nothing.
-  await evaluate(`(() => { window.__SL.begin(0, 'menu'); document.querySelector('#cards .card [data-a="play"]').click(); })()`);
-  const readPlay = '(() => { const G = window.__SL.G; return { mode: G.mode, attempts: G.attempts, paused: G.paused, x: G.S.x, time: G.time, hidden: document.hidden }; })()';
-  let play = await evaluate(readPlay);
-  const began = play.mode === 'play' && play.attempts === 1;
-  const t0 = Date.now();
-  while (began && play.attempts < 2 && Date.now() - t0 < PLAY_MS) {
-    await sleep(100);
-    play = await evaluate(readPlay);
+  // Returns whether it died and respawned, and the line's detail.
+  async function playToDeath() {
+    await evaluate(`(() => { window.__SL.begin(0, 'menu'); document.querySelector('#cards .card [data-a="play"]').click(); })()`);
+    const readPlay = '(() => { const G = window.__SL.G; return { mode: G.mode, attempts: G.attempts, paused: G.paused, x: G.S.x, time: G.time, hidden: document.hidden }; })()';
+    let play = await evaluate(readPlay);
+    const began = play.mode === 'play' && play.attempts === 1;
+    const t0 = Date.now();
+    while (began && play.attempts < 2 && Date.now() - t0 < PLAY_MS) {
+      await sleep(100);
+      play = await evaluate(readPlay);
+    }
+    return [began && play.attempts >= 2,
+      !began ? 'the Play button left mode=' + play.mode + ' attempts=' + play.attempts
+        : play.attempts >= 2 ? 'died and respawned in ' + ((Date.now() - t0) / 1000).toFixed(1) + 's'
+        : 'no death within ' + PLAY_MS / 1000 + 's: mode=' + play.mode + ' paused=' + play.paused + ' x=' + play.x.toFixed(1) + ' clock=' + play.time.toFixed(1) + 's hidden=' + play.hidden];
   }
-  line('play', began && play.attempts >= 2,
-    !began ? 'the Play button left mode=' + play.mode + ' attempts=' + play.attempts
-      : play.attempts >= 2 ? 'died and respawned in ' + ((Date.now() - t0) / 1000).toFixed(1) + 's'
-      : 'no death within ' + PLAY_MS / 1000 + 's: mode=' + play.mode + ' paused=' + play.paused + ' x=' + play.x.toFixed(1) + ' clock=' + play.time.toFixed(1) + 's hidden=' + play.hidden);
+  line('play', ...(await playToDeath()));
 
   const painted = await evaluate(`(() => {
     const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
@@ -185,6 +190,19 @@ async function run(cdp, errors) {
     return { w: c.width, h: c.height, colours: seen.size };
   })()`);
   line('canvas', painted.colours > 1, painted.w + 'x' + painted.h + ' colours=' + painted.colours);
+
+  // The artifact host may refuse storage, so every localStorage use must sit
+  // inside try/catch: reload with it throwing on any touch, and the page must
+  // still boot and play, its errors counted by the line below.
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(window, 'localStorage', { configurable: true,
+    get() { throw new DOMException('storage refused by smoke.js', 'SecurityError'); } });` });
+  const reloaded = new Promise((resolve) => { loaded = resolve; });
+  await send('Page.reload', { ignoreCache: true });
+  await within(reloaded, STEP_MS, 'reloading index.html with storage refused');
+  const refused = await evaluate(`(() => { let threw = false; try { localStorage; } catch (e) { threw = true; }
+    const h = window.__SL; return { threw, mode: h ? h.G.mode : 'no window.__SL' }; })()`);
+  if (!refused.threw || refused.mode !== 'menu') line('storage refused', false, 'threw=' + refused.threw + ' mode=' + refused.mode);
+  else { const [ok, detail] = await playToDeath(); line('storage refused', ok, 'booted to the menu, then ' + detail); }
 
   line('page errors', errors.length === 0, errors.length ? errors.length + '\n    ' + errors.join('\n    ') : 'none');
   return !failed;

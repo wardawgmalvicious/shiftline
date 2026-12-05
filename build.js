@@ -31,6 +31,31 @@ function checkCore(file, src) {
   if (found.length) throw new Error(file + ' must stay deterministic and DOM-free; found ' + found.join(', '));
 }
 
+// The artifact host's rules for the built page (CLAUDE.md, invariant 4): only
+// these hosts, no blocking dialogs, no network calls, no downloads, and
+// viewport-fit=cover only beside the safe-area padding. What a scan cannot
+// see, localStorage inside try/catch, smoke.js checks in a browser instead.
+const PAGE_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com']);
+const SCRIPT_HOSTS = new Set(['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com']);
+const PAGE_BANNED = [
+  [/(^|[^\w.$])(alert|confirm|prompt)\s*\(|\bwindow\.(alert|confirm|prompt)\b/, 'a blocking dialog (alert, confirm or prompt)'],
+  [/\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/, 'a network call'],
+  [/\bdownload\s*=|\.download\b|\bcreateObjectURL\b/, 'a download'],
+];
+
+function checkPage(html) {
+  const found = [];
+  for (const m of html.matchAll(/\bhttps?:\/\/([^/"'\s)>]+)/g)) if (!PAGE_HOSTS.has(m[1])) found.push('a URL on ' + m[1]);
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']?([^"'\s>]+)/gi)) {
+    const host = (/^https:\/\/([^/]+)/.exec(m[1]) || [])[1];
+    if (!SCRIPT_HOSTS.has(host)) found.push('a script from ' + m[1]);
+  }
+  for (const [re, what] of PAGE_BANNED) { const m = re.exec(html); if (m) found.push(what + ' at line ' + html.slice(0, m.index).split('\n').length); }
+  if (/viewport-fit\s*=\s*cover/.test(html) && !/env\(safe-area-inset-/.test(html)) found.push('viewport-fit=cover without env(safe-area-inset-*) padding');
+  if (found.length) throw new Error('index.html breaks the artifact host\'s rules: ' + found.join(', '));
+  return html;
+}
+
 function browserSource(file) {
   const src = read(file).split('\n').map((line) => (line.trimEnd().endsWith(MARKER) ? '' : line)).join('\n');
   if (/module\.exports|require\(/.test(src)) throw new Error(file + ' has Node-only code on a line without ' + MARKER);
@@ -47,7 +72,7 @@ function build() {
   }
   // One pass with a function replacer: inlined code is never rescanned for
   // placeholders, and "$" sequences in it are not treated as patterns.
-  return shell.replace(/\/\*(?:CORE|LEVELS|DEMOS|UI)\*\//g, (tag) => '\n' + browserSource(SLOTS[tag]));
+  return checkPage(shell.replace(/\/\*(?:CORE|LEVELS|DEMOS|UI)\*\//g, (tag) => '\n' + browserSource(SLOTS[tag])));
 }
 
 if (require.main === module) {
