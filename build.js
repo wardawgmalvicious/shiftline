@@ -15,10 +15,27 @@ function read(file) {
   return text;
 }
 
+// core.js must run identically in Node and every browser, or the demos and
+// the solver drift from the game: basic arithmetic and these Math functions
+// only, and nothing that reads a clock, a random source, the page or the host.
+const CORE_MATH = new Set(['floor', 'ceil', 'round', 'abs', 'min', 'max']);
+const CORE_BANNED = /\b(Date|performance|crypto|document|window|navigator|globalThis|self|process|setTimeout|setInterval|requestAnimationFrame|queueMicrotask)\b/g;
+
+function checkCore(file, src) {
+  const found = [];
+  src.split('\n').forEach((line, i) => {
+    const code = line.replace(/\/\*.*?\*\//g, '').replace(/\/\/.*$/, '');
+    for (const m of code.matchAll(/\bMath\.(\w+)/g)) if (!CORE_MATH.has(m[1])) found.push((i + 1) + ': Math.' + m[1]);
+    for (const m of code.matchAll(CORE_BANNED)) found.push((i + 1) + ': ' + m[1]);
+  });
+  if (found.length) throw new Error(file + ' must stay deterministic and DOM-free; found ' + found.join(', '));
+}
+
 function browserSource(file) {
   const src = read(file).split('\n').map((line) => (line.trimEnd().endsWith(MARKER) ? '' : line)).join('\n');
   if (/module\.exports|require\(/.test(src)) throw new Error(file + ' has Node-only code on a line without ' + MARKER);
   if (/<\/script/i.test(src)) throw new Error(file + ' contains "</script", which would end its inline script early');
+  if (file === 'core.js') checkCore(file, src);
   return src;
 }
 
