@@ -1,3 +1,4 @@
 index.html
 dist/
 node_modules/
+.claude/worktrees/
