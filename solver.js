@@ -5,9 +5,11 @@ const SL = require('./core.js');
 
 // Hash of the state the search treats as "already visited". A new state or
 // player field in core.js must be added here, or the search silently prunes
-// states that differ.
+// states that differ. x and used never differed across a merge on the three
+// tracks (2026-12-06, issue #5), but keying them stops a future part-height
+// speed gate, or a ring or pad one path left live, from pruning a real path.
 function key(S) {
-  let k = S.tick + '|' + (S.hold ? 1 : 0) + S.speed + '|' + S.coins + '|';
+  let k = S.tick + '|' + (S.hold ? 1 : 0) + S.speed + '|' + S.coins + '|' + Math.round(S.x * 1000) + '|' + S.used.join('') + '|';
   for (const p of S.P) k += Math.round(p.y * 25) + ',' + Math.round(p.vy * 2) + ',' + p.g + p.mode + (p.mini ? 1 : 0) + (p.ground ? 1 : 0) + (p.buf ? 1 : 0) + (p.dash ? 1 : 0) + Math.round(p.rt * 50) + ';';
   return k;
 }

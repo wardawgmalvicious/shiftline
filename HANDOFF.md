@@ -63,9 +63,6 @@ the build and the browser smoke test after the verifier.
   gravity.
 - The renderer scans every object each frame. Fine at about 300 objects
   per track; revisit if tracks grow.
-- The solver's visited-state hash, `key()` in `solver.js`, leaves out which
-  rings and gates have fired. That can only prune a real solution, never
-  invent one: every path it reports was simulated in full.
 - A separate
   [explainer film](https://claude.ai/artifact/Dgh5hy5566PZxmEzQge7bS)
   redraws the game in SVG and shares no code. It goes stale if forms or

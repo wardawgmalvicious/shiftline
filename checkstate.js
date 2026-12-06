@@ -20,12 +20,10 @@ const NOT_KEYED = {
   pend: 'zero between steps: step() resets it after the twin spawn',
   pad: 'fixed for a whole search: solve() sets it once on the root state',
   mirror: 'read only by ui.js for drawing; core.js never branches on it',
-  x: 'not in key() when this check was added (2026-12-04); reason unrecorded, the owner to decide in issue #5',
-  used: 'not in key() when this check was added (2026-12-04); reason unrecorded, the owner to decide in issue #5 (coins, in S.coins, are keyed)',
 };
 
 // A value of the same type that differs from v by enough to survive key()'s
-// rounding (y * 25, vy * 2, rt * 50).
+// rounding (x * 1000, y * 25, vy * 2, rt * 50).
 function bump(v) {
   if (typeof v === 'number') return v + 1;
   if (typeof v === 'boolean') return !v;
