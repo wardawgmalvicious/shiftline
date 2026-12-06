@@ -4,12 +4,15 @@
 // and checks that the page boots, that every recorded demo clears its track
 // with all coins on the same tick as in Node, and that a run started from the
 // Play button with no input dies and respawns, also with localStorage
-// refused. Prints one line per check and
+// refused. Then it serves the web app in dist/ on localhost, checks that the
+// browser finds it installable, and starts and plays it with the network off.
+// Prints one line per check and
 // exits non-zero on any FAIL, on a page error, or when no browser is found.
-//   node smoke.js   tests the index.html on disk: run `npm run build` first
+//   node smoke.js   tests index.html and dist/ on disk: run `npm run build` first
 // The browser is SHIFTLINE_BROWSER, else CHROME_BIN, else the first installed
 // one from candidates().
 const fs = require('fs');
+const http = require('http');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -17,6 +20,11 @@ const { pathToFileURL } = require('url');
 const SL = require('./core.js'), LEVELS = require('./levels.js');
 
 const INDEX = path.join(__dirname, 'index.html');
+const DIST = path.join(__dirname, 'dist');
+// GitHub Pages serves a project site under the repo's name, so a URL in the
+// web app that assumes the site root fails here first.
+const BASE = '/shiftline/';
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 const STEP_MS = 30000;  // limit for the browser to start, the page to load, and each page script
 const PLAY_MS = 30000;  // limit for the no-input run to die and respawn
 
@@ -77,6 +85,36 @@ async function devtoolsUrl(profile, child) {
   }
 }
 
+// dist/'s files under BASE on 127.0.0.1, which the browser treats as a
+// secure origin, as a service worker needs. The folder is flat.
+function serveDist() {
+  const server = http.createServer((req, res) => {
+    const where = new URL(req.url, 'http://127.0.0.1').pathname;
+    const name = where === BASE ? 'index.html' : where.startsWith(BASE) ? where.slice(BASE.length) : '';
+    const file = /^[\w-]+\.\w+$/.test(name) ? path.join(DIST, name) : '';
+    if (!file || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(fs.readFileSync(file));
+  });
+  return new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', () => resolve(server)); });
+}
+
+function stop(server) {
+  if (!server.listening) return Promise.resolve();
+  const closed = new Promise((resolve) => server.close(resolve));
+  server.closeAllConnections();
+  return closed;
+}
+
+// The web fonts the page asks for that have not loaded. document.fonts.check
+// says true for a family no stylesheet declared, so read the faces instead.
+const MISSING_FONTS = `(async () => {
+  const faces = ['500 16px "Chakra Petch"', '700 16px "Chakra Petch"', '700 16px "Syncopate"'];
+  await Promise.all(faces.map((f) => document.fonts.load(f).catch(() => [])));
+  const have = new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '') + ' ' + f.weight));
+  return ['Chakra Petch 500', 'Chakra Petch 700', 'Syncopate 700'].filter((k) => !have.has(k));
+})()`;
+
 function connect(url) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url), pending = new Map(), handlers = [];
@@ -103,16 +141,10 @@ function connect(url) {
   });
 }
 
-async function run(cdp, errors) {
-  let failed = false;
-  const line = (name, ok, detail) => { if (!ok) failed = true; console.log('  ' + name + ': ' + (ok ? 'OK' : 'FAIL') + (detail ? ' ' + detail : '')); };
-
-  // Use the tab the browser opened. A second tab can leave the page hidden,
-  // and the game pauses a run when the page is hidden.
-  const { targetInfos } = await cdp.send('Target.getTargets');
-  const tab = targetInfos.find((t) => t.type === 'page');
-  if (!tab) throw new Error('the browser opened no tab');
-  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: tab.targetId, flatten: true });
+// Attaches to a tab: its send and evaluate, and nextLoad(), a promise of its
+// next load event. Its exceptions and console errors go to errors.
+async function attach(cdp, targetId, errors) {
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
   const send = (method, params) => cdp.send(method, params, sessionId);
   const evaluate = async (expression) => {
     // A page stuck in a loop never answers, so every script gets a limit.
@@ -120,9 +152,7 @@ async function run(cdp, errors) {
     if (r.exceptionDetails) throw new Error('page script threw: ' + ((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text));
     return r.result.value;
   };
-
-  let loaded;
-  const load = new Promise((resolve) => { loaded = resolve; });
+  let loaded = () => {};
   cdp.on((msg) => {
     if (msg.sessionId !== sessionId) return;
     if (msg.method === 'Page.loadEventFired') loaded();
@@ -135,7 +165,83 @@ async function run(cdp, errors) {
   });
   await send('Runtime.enable');
   await send('Page.enable');
+  return { sessionId, send, evaluate, nextLoad: () => new Promise((resolve) => { loaded = resolve; }) };
+}
+
+// The web app in dist/, served as GitHub Pages serves it: the browser must
+// find it installable, and once its service worker controls the page, the
+// page must start and play with the network off, its fonts included. It
+// takes a tab of its own: the first page target, which run() plays in, was
+// edge://sync-confirmation-dialog/ in headless Edge 158, and answered no
+// installability question (2026-12-06). A demo replay waits on no frame,
+// so a hidden tab costs nothing here.
+async function webApp(cdp, errors, line) {
+  const server = await serveDist();
+  try {
+    const url = 'http://127.0.0.1:' + server.address().port + BASE;
+    const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+    const tab = await attach(cdp, targetId, errors);
+    const opened = tab.nextLoad();
+    const nav = await tab.send('Page.navigate', { url });
+    if (nav.errorText) throw new Error('could not open the web app at ' + url + ': ' + nav.errorText);
+    await within(opened, STEP_MS, 'loading the web app');
+    // The worker claims the page once its install has cached everything.
+    const worker = await tab.evaluate(`new Promise((resolve) => {
+      if (navigator.serviceWorker.controller) return resolve(true);
+      navigator.serviceWorker.addEventListener('controllerchange', () => resolve(true), { once: true });
+      setTimeout(() => resolve(false), ${STEP_MS - 5000});
+    })`);
+    const { installabilityErrors } = await tab.send('Page.getInstallabilityErrors');
+    const { errors: manifestErrors } = await tab.send('Page.getAppManifest');
+    const problems = installabilityErrors.map((e) => e.errorId).concat(manifestErrors.map((e) => 'manifest: ' + e.message));
+    if (!worker) problems.push('no service worker took control in ' + (STEP_MS - 5000) / 1000 + 's');
+    line('web install', problems.length === 0, problems.length ? problems.join(', ') : 'installable, service worker in control');
+    const missingOnline = await tab.evaluate(MISSING_FONTS);
+
+    // Offline: with the server gone the page's own origin is unreachable, and
+    // the page and its worker both lose the network, the font hosts with it.
+    // The browser's own extensions run workers too: leave those be. The HTTP
+    // cache goes first, so only the worker's cache can answer.
+    await stop(server);
+    await tab.send('Network.enable');
+    await tab.send('Network.clearBrowserCache');
+    const sessions = [tab.sessionId];
+    for (const t of (await cdp.send('Target.getTargets')).targetInfos.filter((t) => t.type === 'service_worker' && t.url.startsWith(url))) {
+      sessions.push((await cdp.send('Target.attachToTarget', { targetId: t.targetId, flatten: true })).sessionId);
+    }
+    for (const s of sessions) {
+      await cdp.send('Network.enable', {}, s);
+      await cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }, s);
+    }
+    const reopened = tab.nextLoad();
+    const again = await tab.send('Page.navigate', { url });
+    if (again.errorText) { line('web offline', false, 'the page did not open with the network off: ' + again.errorText); return; }
+    await within(reopened, STEP_MS, 'loading the web app offline');
+    const off = await tab.evaluate(`(() => { const h = window.__SL; if (!h) return null; h.begin(0, 'demo'); h.ff(1e9); const S = h.G.S;
+      return { worker: !!navigator.serviceWorker.controller, done: !!S.done, coins: S.coins }; })()`);
+    const missing = await tab.evaluate(MISSING_FONTS);
+    const fonts = !missing.length ? 'fonts cached'
+      : 'fonts missing: ' + missing.join(', ') + (missingOnline.length ? ', missing online too: is fonts.googleapis.com reachable?' : '');
+    line('web offline', !!off && off.worker && off.done && off.coins === 7 && !missing.length,
+      !off ? 'window.__SL is missing' : (off.worker ? 'served by the service worker' : 'no service worker') + ', demo ' + LEVELS[0].name
+        + ' ' + (off.done ? 'DONE' : 'DIED') + ' coins=' + off.coins + ', ' + fonts);
+  } finally {
+    await stop(server);
+  }
+}
+
+async function run(cdp, errors) {
+  let failed = false;
+  const line = (name, ok, detail) => { if (!ok) failed = true; console.log('  ' + name + ': ' + (ok ? 'OK' : 'FAIL') + (detail ? ' ' + detail : '')); };
+
+  // Use the tab the browser opened. A second tab can leave the page hidden,
+  // and the game pauses a run when the page is hidden.
+  const { targetInfos } = await cdp.send('Target.getTargets');
+  const tab = targetInfos.find((t) => t.type === 'page');
+  if (!tab) throw new Error('the browser opened no tab');
+  const { send, evaluate, nextLoad } = await attach(cdp, tab.targetId, errors);
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  const load = nextLoad();
   const nav = await send('Page.navigate', { url: pathToFileURL(INDEX).href });
   if (nav.errorText) throw new Error('could not open index.html: ' + nav.errorText);
   await within(load, STEP_MS, 'loading index.html');
@@ -196,7 +302,7 @@ async function run(cdp, errors) {
   // still boot and play, its errors counted by the line below.
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(window, 'localStorage', { configurable: true,
     get() { throw new DOMException('storage refused by smoke.js', 'SecurityError'); } });` });
-  const reloaded = new Promise((resolve) => { loaded = resolve; });
+  const reloaded = nextLoad();
   await send('Page.reload', { ignoreCache: true });
   await within(reloaded, STEP_MS, 'reloading index.html with storage refused');
   const refused = await evaluate(`(() => { let threw = false; try { localStorage; } catch (e) { threw = true; }
@@ -204,12 +310,15 @@ async function run(cdp, errors) {
   if (!refused.threw || refused.mode !== 'menu') line('storage refused', false, 'threw=' + refused.threw + ' mode=' + refused.mode);
   else { const [ok, detail] = await playToDeath(); line('storage refused', ok, 'booted to the menu, then ' + detail); }
 
+  await webApp(cdp, errors, line);
+
   line('page errors', errors.length === 0, errors.length ? errors.length + '\n    ' + errors.join('\n    ') : 'none');
   return !failed;
 }
 
 async function main() {
   if (!fs.existsSync(INDEX)) throw new Error('index.html is missing. Run: npm run build');
+  if (!fs.existsSync(path.join(DIST, 'index.html'))) throw new Error('dist/ is missing. Run: npm run build');
   const isFile = (p) => { const st = fs.statSync(p, { throwIfNoEntry: false }); return !!st && st.isFile(); };
   const named = process.env.SHIFTLINE_BROWSER;
   if (named && !isFile(named)) throw new Error('SHIFTLINE_BROWSER names no file: ' + named);
