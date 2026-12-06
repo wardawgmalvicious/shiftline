@@ -55,13 +55,14 @@ and that the browser finds the web app installable, and that once its
 service worker has cached it, it starts and replays a demo with the
 network off, fonts included. The fonts are fetched from
 fonts.googleapis.com, so that line fails without a network.
+It does not mean a track is fun or fairly paced.
+
 Headless Edge 158 with a network loaded Chakra Petch 500 and 700 and
 Syncopate 700 on the built `index.html` and on `dist/` served on
 localhost: `document.fonts.check` was `true` for both, the menu
 screenshot drew the title in Syncopate, and `dist/` again with the
 network off, after one online visit, still had all three faces
 (2026-12-06, a scratch probe, not a `smoke.js` line).
-It does not mean a track is fun or fairly paced.
 
 The smoke test fails with `no Chrome, Chromium or Edge found` when it
 finds no browser. Point it at one:
