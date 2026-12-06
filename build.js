@@ -88,7 +88,7 @@ const WEB_HEAD = '<link rel="manifest" href="manifest.webmanifest">\n'
   + '<link rel="icon" href="icon-192.png" sizes="192x192">\n'
   + '<link rel="apple-touch-icon" href="icon-192.png">\n'
   // The installed app opens full screen, where the Full screen button does nothing.
-  + '<style>@media (display-mode:fullscreen),(display-mode:standalone){#bfull{display:none!important}}</style>\n';
+  + '<style>@media (display-mode:fullscreen){#bfull{display:none!important}}</style>\n';
 const WEB_FOOT = '<script>if (\'serviceWorker\' in navigator) addEventListener(\'load\', function () { navigator.serviceWorker.register(\'sw.js\').catch(function () {}); });</script>\n';
 
 function fill(file, text, slot, value) {
