@@ -87,8 +87,10 @@ const WEB_HEAD = '<link rel="manifest" href="manifest.webmanifest">\n'
   + '<meta name="theme-color" content="#120c2b">\n'
   + '<link rel="icon" href="icon-192.png" sizes="192x192">\n'
   + '<link rel="apple-touch-icon" href="icon-192.png">\n'
-  // The installed app opens full screen, where the Full screen button does nothing.
-  + '<style>@media (display-mode:fullscreen){#bfull{display:none!important}}</style>\n';
+  // The installed app opens full screen, where the Full screen button does
+  // nothing. display-mode matches fullscreen under the Fullscreen API too,
+  // where the button must stay to exit it, and only then is html :fullscreen.
+  + '<style>@media (display-mode:fullscreen){html:not(:fullscreen) #bfull{display:none!important}}</style>\n';
 const WEB_FOOT = '<script>if (\'serviceWorker\' in navigator) addEventListener(\'load\', function () { navigator.serviceWorker.register(\'sw.js\').catch(function () {}); });</script>\n';
 
 function fill(file, text, slot, value) {
