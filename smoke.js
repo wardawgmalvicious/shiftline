@@ -27,6 +27,7 @@ const BASE = '/shiftline/';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 const STEP_MS = 30000;  // limit for the browser to start, the page to load, and each page script
 const PLAY_MS = 30000;  // limit for the no-input run to die and respawn
+const WORKER_MS = STEP_MS - 5000;  // for the web app's worker to take control, under the page-script limit so its line can say why
 
 function candidates() {
   const env = process.env, out = [env.SHIFTLINE_BROWSER, env.CHROME_BIN];
@@ -189,12 +190,12 @@ async function webApp(cdp, errors, line) {
     const worker = await tab.evaluate(`new Promise((resolve) => {
       if (navigator.serviceWorker.controller) return resolve(true);
       navigator.serviceWorker.addEventListener('controllerchange', () => resolve(true), { once: true });
-      setTimeout(() => resolve(false), ${STEP_MS - 5000});
+      setTimeout(() => resolve(false), ${WORKER_MS});
     })`);
     const { installabilityErrors } = await tab.send('Page.getInstallabilityErrors');
     const { errors: manifestErrors } = await tab.send('Page.getAppManifest');
     const problems = installabilityErrors.map((e) => e.errorId).concat(manifestErrors.map((e) => 'manifest: ' + e.message));
-    if (!worker) problems.push('no service worker took control in ' + (STEP_MS - 5000) / 1000 + 's');
+    if (!worker) problems.push('no service worker took control in ' + WORKER_MS / 1000 + 's');
     line('web install', problems.length === 0, problems.length ? problems.join(', ') : 'installable, service worker in control');
     const missingOnline = await tab.evaluate(MISSING_FONTS);
 
