@@ -9,9 +9,9 @@ claude.ai artifact
 [Shiftline](https://claude.ai/artifact/K4EEWGth4HPGun1PbKyenD), and as
 an installable web app at
 [wardawgmalvicious.github.io/shiftline](https://wardawgmalvicious.github.io/shiftline/).
-Opened in Chrome on Android, it can be installed to the home screen; the
-installed app opens full screen in landscape and starts with the network
-off.
+Opened in Chrome on Android, it is built to install to the home screen,
+open full screen in landscape and start with the network off; that is
+checked in a desktop headless browser only, not yet on a phone.
 
 ## Build and play
 
