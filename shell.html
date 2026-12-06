@@ -83,7 +83,6 @@ h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-heigh
   .screen{padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
   .wrap{gap:10px}
   h1{font-size:clamp(30px,min(8.6vw,12vh),84px)}
-  .lede{max-width:none}
   /* Keep each card's three buttons on one row: wrapped, they add 50px to every card. */
   .cards{gap:8px}
   .card{padding:10px;gap:6px}
@@ -116,7 +115,6 @@ h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-heigh
 <div id="menu" class="screen">
   <div class="wrap">
     <h1>SHIFT<span>LINE</span></h1>
-    <p class="lede">One finger. Eight forms. Tap or hold anywhere to jump, fly, flip and zap through three tracks. The gates change what you are, so the same tap never means the same thing for long.</p>
     <div class="cards" id="cards"></div>
     <div class="foot">
       <button class="btn" id="bguide">Field guide</button>
@@ -156,6 +154,7 @@ h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-heigh
 <div id="guide" class="screen hidden">
   <div class="wrap" style="justify-content:flex-start">
     <div class="foot" style="justify-content:space-between"><h2>FIELD GUIDE</h2><button class="btn" id="gclose">Close</button></div>
+    <p class="lede">One finger. Eight forms. Tap or hold anywhere to jump, fly, flip and zap through three tracks. The gates change what you are, so the same tap never means the same thing for long.</p>
     <p class="lede">Light shapes hurt. Dark shapes are solid. Everything else changes you.</p>
     <div id="gbody"></div>
   </div>
