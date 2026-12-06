@@ -42,6 +42,12 @@ smoke test on both. It exits
 non-zero on any failure. After a change to `core.js` or `levels.js`,
 run `npm run demos` first to re-record the demos.
 
+The verifier runs five searches per track: `fine`, a decision every 4
+ticks with no margin; three `coarse+margin` runs, a decision every 12
+ticks (50 ms) at phases 0, 4 and 8, with every hazard and crash box
+inflated by 0.05 blocks and the landing tolerance reduced; and `coins`,
+a decision every 8 ticks with margin 0.03, all three coins required.
+
 Passing means every track is beatable with human-scale timing windows and
 all coins are reachable, and that the built page boots, replays each demo
 to the same tick as Node, and runs a played attempt without a page error;
@@ -57,6 +63,12 @@ finds no browser. Point it at one:
 ```powershell
 $env:SHIFTLINE_BROWSER = 'C:\path\to\chrome.exe'; npm test
 ```
+
+A `play: FAIL` line showing `paused=true` and `hidden=true` is the
+browser hiding the page, which pauses the run, not a game bug.
+Headless Edge 158 did so in about 1 run in 6 until `smoke.js` kept to
+the browser's first tab and turned off its backgrounding; 30 of 30
+runs then passed (2026-12-04).
 
 ## Deploy
 

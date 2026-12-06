@@ -91,15 +91,34 @@ corridor is 10 blocks tall, rows 0 (floor) to 9.
 Level options on the level object: `name`, `tag`, `bpm`, `root`, `prog`,
 `lead` (music), `speed0`, `mode0`.
 
+Every gate but the warp entry `E` spans the whole corridor, so the game
+ignores the row its symbol sits on, and its badge draws at mid-height;
+`E` spans its own row and the rows above and below it, and `e` places
+the warp's exit (`core.js` line 58). Rings, pads, gates and coins each
+fire once per attempt; a ring counts as used only if the player is
+holding as they pass it. In twin mode, form, size and gravity gates
+apply to both players, the twin taking the opposite gravity.
+
 ## Working agreements
 
 - Scaffolding and tooling changes must not change how the game plays: the
   inlined game code in `index.html` stays the same unless the owner
   approved a gameplay change.
 - New mechanics, tracks, tests and refactors are the owner's call: ask
-  before starting one. The board holds the candidates and the open
-  decisions as issues (`.claude/rules/handoff-briefs.md` prints it);
-  `HANDOFF.md` holds the known rough edges.
+  before starting one. The board holds the candidates, the open
+  decisions and the known defects as issues;
+  `.claude/rules/handoff-briefs.md` prints it.
+- The claude.ai artifact README links is this repo's build: its served
+  page at version `1796396083-30dd` was byte-identical to a fresh
+  `index.html` once the block the host injects on line 3, from
+  `<!-- frame-runtime -->` to `<!-- /frame-runtime -->`, is removed
+  (2026-12-04). Publishing it is the owner's call; repeat that
+  comparison before any republish.
+- A separate
+  [explainer film](https://claude.ai/artifact/Dgh5hy5566PZxmEzQge7bS)
+  redraws the game in SVG and shares no code. A change to a form or to
+  the game's look leaves it stale: move #10 from Deferred to Open when
+  one lands.
 - The repo is hosted on GitHub. `.github/workflows/test.yml` runs
   `npm test` on every pull request and every push to `main`, and
   `pages.yml` runs it on every push to `main`, then deploys `dist/` to
