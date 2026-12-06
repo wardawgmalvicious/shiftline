@@ -24,9 +24,12 @@ function cacheFonts(cache) {
   }).catch(function () {});
 }
 
+// Past the HTTP cache: GitHub Pages lets a copy stay fresh for 10 minutes,
+// and a deploy inside them would cache the old page under the new name.
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (cache) {
-    return cache.addAll(SHELL).then(function () { return cacheFonts(cache); });
+    var fresh = SHELL.map(function (u) { return new Request(u, { cache: 'reload' }); });
+    return cache.addAll(fresh).then(function () { return cacheFonts(cache); });
   }).then(function () { return self.skipWaiting(); }));
 });
 
