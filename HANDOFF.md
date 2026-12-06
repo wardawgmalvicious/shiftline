@@ -23,10 +23,12 @@ publishing is out of scope until the owner asks.
 
 The web app, `dist/`, deploys to GitHub Pages from `pages.yml` on every
 push to `main`, at `https://wardawgmalvicious.github.io/shiftline/`
-(added 2026-12-06, issue #2). Its first deploy waits on the two one-time
-steps `README.md`'s Deploy section names: the repo made public, and
-Pages' source set to GitHub Actions. Adding it left `index.html`
-byte-identical.
+(added 2026-12-06, issue #2, and first deployed that day). Adding it
+left `index.html` byte-identical. The owner installed it from Edge on
+Android on 2026-12-06: it opened full screen in landscape, started with
+the network off, kept best scores between visits and paused when sent
+to the background. Its menu and pause screens still scroll on a
+landscape phone: issue #7.
 
 ## Decisions the owner has not made
 
@@ -51,11 +53,8 @@ APK, Bubblewrap around the web app, stays open for later.
 
 - Hand-play feel beyond the owner's own play.
 - Performance and audio on a real phone.
-- The installed web app on a real Android phone: Chrome's install offer,
-  full screen in landscape, a start with the network off, best scores
-  kept between visits, and the pause when it is sent to the background.
-  `smoke.js` checks installability and an offline start in a desktop
-  headless browser only.
+- The web app in Chrome on Android, and on iOS: the owner's phone check
+  used Edge on Android (2026-12-06).
 - The web fonts: the chat session's headless check had no network, so
   fallback fonts rendered.
 
