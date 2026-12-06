@@ -8,7 +8,7 @@ and the level DSL are in `CLAUDE.md`; the commands and file map are in
 
 The repo builds with Node alone; `npm test` also needs an installed
 Chrome, Chromium or Edge. `npm test` passes: 3 state-field lines `OK`, 15
-verifier lines `OK`, three demos `DONE coins=7`, eight smoke lines `OK`.
+verifier lines `OK`, three demos `DONE coins=7`, ten smoke lines `OK`.
 The scaffolding changed no gameplay: `build.js` writes an `index.html`
 byte-identical to the one the original `build.py` wrote from the same
 sources (checked 2026-12-04).
@@ -21,10 +21,21 @@ nine files imported in `bf0ca11` are byte-identical to the chat session's
 `shiftline-src.zip`. Repeat the artifact comparison before any republish;
 publishing is out of scope until the owner asks.
 
+The web app, `dist/`, deploys to GitHub Pages from `pages.yml` on every
+push to `main`, at `https://wardawgmalvicious.github.io/shiftline/`
+(added 2026-12-06, issue #2). Its first deploy waits on the two one-time
+steps `README.md`'s Deploy section names: the repo made public, and
+Pages' source set to GitHub Actions. Adding it left `index.html`
+byte-identical.
+
 ## Decisions the owner has not made
 
 None open. Decided 2026-12-04: GitHub hosts the repo, and `npm test` runs
-the build and the browser smoke test after the verifier.
+the build and the browser smoke test after the verifier. Decided
+2026-12-06 (issue #2): the game is also an installable web app, hosted
+on GitHub Pages from this repo, made public, rather than from a separate
+public repo; `smoke.js` checks it installable and played offline. An
+APK, Bubblewrap around the web app, stays open for later.
 
 ## Backlog candidates: none approved, ask before starting any
 
@@ -40,13 +51,19 @@ the build and the browser smoke test after the verifier.
 
 - Hand-play feel beyond the owner's own play.
 - Performance and audio on a real phone.
+- The installed web app on a real Android phone: Chrome's install offer,
+  full screen in landscape, a start with the network off, best scores
+  kept between visits, and the pause when it is sent to the background.
+  `smoke.js` checks installability and an offline start in a desktop
+  headless browser only.
 - The web fonts: the chat session's headless check had no network, so
   fallback fonts rendered.
 
 ## Known rough edges
 
 - The smoke test, `smoke.js`, checks boot, the three demo replays, one
-  no-input attempt from the Play button, a painted canvas and page errors.
+  no-input attempt from the Play button, a painted canvas, the web app's
+  installability and offline start, and page errors.
   It presses no key, plays no audio, and does not cover practice mode,
   pause, the field guide or the track-clear screen.
 - The game pauses a run when the page is hidden. Headless Edge 158 hid the
@@ -54,6 +71,13 @@ the build and the browser smoke test after the verifier.
   first tab and passed the anti-backgrounding flags; 30 of 30 runs then
   passed (2026-12-04). A `play: FAIL` line showing `paused=true
   hidden=true` is that, not a game bug.
+- That first page target is not always the tab the browser opened: in
+  headless Edge 158 it was `edge://sync-confirmation-dialog/`, listed
+  before the `about:blank` tab, and it answered no installability
+  question (2026-12-06). The play checks still pass in it; the web app
+  checks take a tab of their own.
+- The web app's offline line needs fonts.googleapis.com reachable when
+  it runs: the service worker caches the fonts from there.
 - Gate badges always draw at mid-height; the row a gate symbol sits on is
   ignored for everything except warp gates.
 - Crawler teleport checks hazards only at the destination, not along the

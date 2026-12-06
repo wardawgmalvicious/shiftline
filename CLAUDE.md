@@ -1,9 +1,10 @@
 # Shiftline
 
 An original one-button auto-runner. The deliverable is one self-contained
-`index.html`, built from the sources here. Node 22 or later, zero
-dependencies; the smoke test also needs an installed Chrome, Chromium or
-Edge.
+`index.html`, built from the sources here; the same page, made an
+installable web app in `dist/`, is deployed to GitHub Pages. Node 22 or
+later, zero dependencies; the smoke test also needs an installed Chrome,
+Chromium or Edge.
 
 ## Commands
 
@@ -11,11 +12,11 @@ Edge.
 | --- | --- |
 | `npm test` | The single entry point for the game's checks, and what `test.yml` runs in CI (`pre-commit.yml` also runs the hooks there: gitleaks, actionlint, zizmor): the state-field check, the verifier, a check that `demos.js` matches what `mkdemo.js` generates, the build, then the smoke test. Non-zero on any failure. |
 | `npm run fields` | `checkstate.js`: three lines, each must say `OK`. Checks invariant 2: every state and player field is copied by `cloneState()`, given to the twin, and changes `key()`, bar the fields its `NOT_KEYED` list excuses with a reason. |
-| `npm run build` | `build.js` inlines `core.js`, `levels.js`, `demos.js` and `ui.js` into `shell.html` and writes `index.html` (ignored by git, byte-reproducible). It refuses a `core.js` that breaks invariant 1 in the ways that invariant lists, and a page that breaks invariant 4's host, dialog, network, download or safe-area rules. |
+| `npm run build` | `build.js` inlines `core.js`, `levels.js`, `demos.js` and `ui.js` into `shell.html` and writes `index.html` (ignored by git, byte-reproducible). It refuses a `core.js` that breaks invariant 1 in the ways that invariant lists, and a page that breaks invariant 4's host, dialog, network, download or safe-area rules. It then writes `dist/`, the web app (ignored by git), from `index.html` and `web/`. |
 | `npm run verify` | `solve.js`: five lines per track, each must say `OK`. `node solve.js 1` runs one track by index. |
 | `npm run demos` | `mkdemo.js` regenerates `demos.js`; every track must print `DONE coins=7`. On failure it leaves `demos.js` untouched. |
 | `npm run diag` | Sanity check that no input and always-hold both die early on every track. |
-| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser: eight lines, each must say `OK`, one of them a run with `localStorage` refused. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. |
+| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser, then serves `dist/` on localhost: ten lines, each must say `OK`, one of them a run with `localStorage` refused, two the web app installable and played offline. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. |
 
 `solver.js` is the search both `solve.js` and `mkdemo.js` use. `demos.js`
 is generated: never edit it by hand.
@@ -44,7 +45,11 @@ is generated: never edit it by hand.
    safe-area padding already in `shell.html`. `build.js` refuses a page
    that breaks the hosts, dialog, network, download or safe-area rules,
    and `smoke.js` plays the page with `localStorage` refused; nothing
-   checks the audio rule.
+   checks the audio rule. **`dist/` is the web app, never the
+   artifact**: `build.js` copies `index.html` with a manifest link, a
+   theme colour and the service worker's registration added outside the
+   game's scripts, and writes the manifest, `web/sw.js` and the icons
+   `web/icons.js` draws beside it.
 5. **The game is original work**: own name, art, levels and synthesized
    music. Do not copy Geometry Dash levels, icons, names, sounds or music.
 6. **`ui.js` exposes `window.__SL = { G, begin, LV, ff }`** as a test
@@ -95,5 +100,6 @@ Level options on the level object: `name`, `tag`, `bpm`, `root`, `prog`,
   before starting one. `HANDOFF.md` lists the candidates, the open
   decisions and the known rough edges.
 - The repo is hosted on GitHub. `.github/workflows/test.yml` runs
-  `npm test` on every pull request and every push to `main`; keep
-  `npm test` the one command it calls.
+  `npm test` on every pull request and every push to `main`, and
+  `pages.yml` runs it on every push to `main`, then deploys `dist/` to
+  GitHub Pages; keep `npm test` the one command each calls.
