@@ -1,8 +1,12 @@
 'use strict';
-// Inlines the four game scripts into shell.html and writes index.html.
-// Output is byte-reproducible: same sources in, same bytes out.
+// Inlines the four game scripts into shell.html and writes index.html, then
+// the web app GitHub Pages serves, in dist/. index.html is byte-reproducible:
+// same sources in, same bytes out. So is dist/, bar the icons' PNG bytes,
+// which also depend on Node's zlib.
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const { png } = require('./web/icons.js');
 
 // A source line ending in this marker exists only for Node (the solver and
 // demo tools). The build blanks it, keeping the line break.
@@ -76,10 +80,54 @@ function build() {
   return checkPage(shell.replace(/\/\*(?:CORE|LEVELS|DEMOS|UI)\*\//g, (tag) => '\n' + browserSource(SLOTS[tag])));
 }
 
+// The web app: index.html with these added around the game's scripts, which
+// stay byte-identical, beside the manifest, the service worker and the
+// icons. The artifact host takes index.html alone, so none of this goes in it.
+const WEB_HEAD = '<link rel="manifest" href="manifest.webmanifest">\n'
+  + '<meta name="theme-color" content="#120c2b">\n'
+  + '<link rel="icon" href="icon-192.png" sizes="192x192">\n'
+  + '<link rel="apple-touch-icon" href="icon-192.png">\n'
+  // The installed app opens full screen, where the Full screen button does nothing.
+  + '<style>@media (display-mode:fullscreen),(display-mode:standalone){#bfull{display:none!important}}</style>\n';
+const WEB_FOOT = '<script>if (\'serviceWorker\' in navigator) addEventListener(\'load\', function () { navigator.serviceWorker.register(\'sw.js\').catch(function () {}); });</script>\n';
+
+function fill(file, text, slot, value) {
+  const count = text.split(slot).length - 1;
+  if (count !== 1) throw new Error(file + ' must contain ' + slot + ' exactly once for the web build, found ' + count);
+  return text.replace(slot, () => value);
+}
+
+function buildWeb(html) {
+  const font = /<link href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)" rel="stylesheet">/.exec(html);
+  if (!font) throw new Error('index.html links no Google Fonts stylesheet for the service worker to cache');
+  const page = fill('index.html', fill('index.html', html, '</title>\n', '</title>\n' + WEB_HEAD), '</body>', WEB_FOOT + '</body>');
+  const manifest = read('web/manifest.webmanifest');
+  JSON.parse(manifest);
+  // A new cache name for each change to what the web build is made from, so
+  // an installed app drops the old copy on its next start.
+  const sources = read('web/sw.js');
+  const version = crypto.createHash('sha256').update([page, manifest, sources, read('web/icons.js')].join('\0')).digest('hex').slice(0, 12);
+  const sw = fill('web/sw.js', fill('web/sw.js', sources, '\'__VERSION__\'', JSON.stringify(version)), '\'__FONT_CSS__\'', JSON.stringify(font[1]));
+  return [
+    ['index.html', Buffer.from(page, 'utf8')],
+    ['manifest.webmanifest', Buffer.from(manifest, 'utf8')],
+    ['sw.js', Buffer.from(sw, 'utf8')],
+    ['icon-192.png', png(192, false)],
+    ['icon-512.png', png(512, false)],
+    ['icon-maskable-512.png', png(512, true)],
+  ];
+}
+
 if (require.main === module) {
   const html = Buffer.from(build(), 'utf8');
   fs.writeFileSync(path.join(__dirname, 'index.html'), html);
   console.log('built index.html, ' + html.length + ' bytes');
+  const dist = path.join(__dirname, 'dist');
+  fs.rmSync(dist, { recursive: true, force: true });
+  fs.mkdirSync(dist);
+  const files = buildWeb(html.toString('utf8'));
+  for (const [name, bytes] of files) fs.writeFileSync(path.join(dist, name), bytes);
+  console.log('built dist/, the web app: ' + files.map(([name]) => name).join(', '));
 }
 
-module.exports = { build };
+module.exports = { build, buildWeb };
