@@ -36,8 +36,9 @@ is generated: never edit it by hand.
 3. **Any change to `core.js` or `levels.js` invalidates `demos.js`.** Run
    `npm run demos`, then `npm test`, and do not ship unless all 15
    verifier lines are `OK` and all three demos print `DONE coins=7`.
-4. **The deliverable is one self-contained `index.html`.** The artifact
-   host enforces: scripts inline or from cdnjs, jsdelivr or unpkg only;
+4. **The deliverable is one self-contained `index.html`.** It keeps the
+   rules of the claude.ai artifact host it was first published on:
+   scripts inline or from cdnjs, jsdelivr or unpkg only;
    fonts through fonts.googleapis.com; no remote images; no `fetch` to
    other hosts; no `alert`, `confirm` or `prompt`; no downloads;
    `localStorage` only inside `try/catch` (key `shiftline.v1`); audio may
@@ -45,8 +46,8 @@ is generated: never edit it by hand.
    safe-area padding already in `shell.html`. `build.js` refuses a page
    that breaks the hosts, dialog, network, download or safe-area rules,
    and `smoke.js` plays the page with `localStorage` refused; nothing
-   checks the audio rule. **`dist/` is the web app, never the
-   artifact**: `build.js` copies `index.html` with a manifest link, a
+   checks the audio rule. **`dist/` is the web app; `index.html` stays
+   the bare page**: `build.js` copies `index.html` with a manifest link, a
    theme colour and the service worker's registration added outside the
    game's scripts, and writes the manifest, `web/sw.js` and the icons
    `web/icons.js` draws beside it.
@@ -108,12 +109,6 @@ apply to both players, the twin taking the opposite gravity.
   before starting one. The board holds the candidates, the open
   decisions and the known defects as issues;
   `.claude/rules/handoff-briefs.md` prints it.
-- The claude.ai artifact README links is this repo's build: its served
-  page at version `1796396083-30dd` was byte-identical to a fresh
-  `index.html` once the block the host injects on line 3, from
-  `<!-- frame-runtime -->` to `<!-- /frame-runtime -->`, is removed
-  (2026-12-04). Publishing it is the owner's call; repeat that
-  comparison before any republish.
 - A separate
   [explainer film](https://claude.ai/artifact/Dgh5hy5566PZxmEzQge7bS)
   redraws the game in SVG and shares no code. A change to a form or to

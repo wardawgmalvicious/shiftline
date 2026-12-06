@@ -4,10 +4,8 @@ An original one-button auto-runner in the Geometry Dash genre: eight
 forms, three tracks, synthesized music. A personal project, free to
 play and not sold.
 
-The game ships as one self-contained `index.html`, published as the
-claude.ai artifact
-[Shiftline](https://claude.ai/artifact/K4EEWGth4HPGun1PbKyenD), and as
-an installable web app at
+The game ships as one self-contained `index.html`, published as an
+installable web app at
 [wardawgmalvicious.github.io/shiftline](https://wardawgmalvicious.github.io/shiftline/).
 On Android it installs to the home screen, opens full screen in
 landscape and starts with the network off: checked by hand in Edge on
