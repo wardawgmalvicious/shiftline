@@ -43,7 +43,9 @@ self.addEventListener('activate', function (e) {
 // Cache first: the page from the cache on every navigation in scope, so it
 // starts offline, and each font from the cache, caching any it lacks.
 // The stylesheet's response varies by request headers a cached copy cannot
-// match, so the font hosts match by URL alone.
+// match, so the font hosts match by URL alone. The page asks for the
+// stylesheet without CORS, whose opaque answer reads as not ok, so a font
+// request goes out with CORS, which both hosts answer.
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
@@ -56,7 +58,7 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== location.origin && !font) return;
   e.respondWith(caches.match(req, { ignoreVary: font }).then(function (hit) {
     if (hit) return hit;
-    return fetch(req).then(function (res) {
+    return fetch(font ? new Request(req.url, { mode: 'cors', credentials: 'omit' }) : req).then(function (res) {
       if (!font || !res.ok) return res;
       var copy = res.clone();
       return caches.open(CACHE).then(function (cache) { return cache.put(req, copy); }).then(function () { return res; });
