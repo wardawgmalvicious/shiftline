@@ -32,39 +32,30 @@ landscape phone: issue #7.
 
 ## Decisions the owner has not made
 
-None open. Decided 2026-12-04: GitHub hosts the repo, and `npm test` runs
+Each is an open issue on the board labelled `needs:user`.
+Decided 2026-12-04: GitHub hosts the repo, and `npm test` runs
 the build and the browser smoke test after the verifier. Decided
 2026-12-06 (issue #2): the game is also an installable web app, hosted
 on GitHub Pages from this repo, made public, rather than from a separate
 public repo; `smoke.js` checks it installable and played offline. An
-APK, Bubblewrap around the web app, stays open for later.
+APK, Bubblewrap around the web app, is deferred: #8.
 
 ## Backlog candidates: none approved, ask before starting any
 
-- Slopes, the largest mechanic missing versus the genre.
-- More tracks; a difficulty pass on the existing three after hand-play
-  notes.
-- Level editor; moving objects and color triggers; player color or icon
-  choice.
-- Split `ui.js` into render, audio, input and menus modules, still inlined
-  into one file at build time.
+Each candidate is a Deferred issue on the
+[shiftline backlog board](https://github.com/users/wardawgmalvicious/projects/16),
+its Reopen-when naming what starts it (filed 2026-12-06).
 
 ## Never verified
 
 - Hand-play feel beyond the owner's own play.
-- Performance and audio on a real phone.
-- The web app in Chrome on Android, and on iOS: the owner's phone check
-  used Edge on Android (2026-12-06).
-- The web fonts: the chat session's headless check had no network, so
-  fallback fonts rendered.
+- Performance and audio on a real phone, and the web app in Chrome on
+  Android and on iOS: #14.
+- The web fonts: #21.
 
 ## Known rough edges
 
-- The smoke test, `smoke.js`, checks boot, the three demo replays, one
-  no-input attempt from the Play button, a painted canvas, the web app's
-  installability and offline start, and page errors.
-  It presses no key, plays no audio, and does not cover practice mode,
-  pause, the field guide or the track-clear screen.
+- What the smoke test, `smoke.js`, leaves unchecked: #18.
 - The game pauses a run when the page is hidden. Headless Edge 158 hid the
   page in about 1 smoke run in 6 until `smoke.js` reused the browser's
   first tab and passed the anti-backgrounding flags; 30 of 30 runs then
@@ -80,16 +71,16 @@ APK, Bubblewrap around the web app, stays open for later.
 - Gate badges always draw at mid-height; the row a gate symbol sits on is
   ignored for everything except warp gates.
 - Crawler teleport checks hazards only at the destination, not along the
-  path.
+  path: the owner's call, #9.
 - Rings and gates fire once per attempt. In twin mode, form, size and
   gravity gates apply to both players, with the twin getting the opposite
   gravity.
-- The renderer scans every object each frame. Fine at about 300 objects
-  per track; revisit if tracks grow.
+- The renderer scans every object each frame: #16, deferred until tracks
+  grow.
 - A separate
   [explainer film](https://claude.ai/artifact/Dgh5hy5566PZxmEzQge7bS)
   redraws the game in SVG and shares no code. It goes stale if forms or
-  visuals change.
+  visuals change: #10.
 
 ## What the verifier proves
 

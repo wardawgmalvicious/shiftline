@@ -97,8 +97,9 @@ Level options on the level object: `name`, `tag`, `bpm`, `root`, `prog`,
   inlined game code in `index.html` stays the same unless the owner
   approved a gameplay change.
 - New mechanics, tracks, tests and refactors are the owner's call: ask
-  before starting one. `HANDOFF.md` lists the candidates, the open
-  decisions and the known rough edges.
+  before starting one. The board holds the candidates and the open
+  decisions as issues (`.claude/rules/handoff-briefs.md` prints it);
+  `HANDOFF.md` holds the known rough edges.
 - The repo is hosted on GitHub. `.github/workflows/test.yml` runs
   `npm test` on every pull request and every push to `main`, and
   `pages.yml` runs it on every push to `main`, then deploys `dist/` to
