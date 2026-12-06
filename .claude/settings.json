@@ -13,5 +13,8 @@
       "PowerShell(git -C * push)",
       "PowerShell(git -C * push *)"
     ]
+  },
+  "worktree": {
+    "baseRef": "head"
   }
 }
