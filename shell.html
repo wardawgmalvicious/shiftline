@@ -77,7 +77,8 @@ h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-heigh
 .gi canvas{width:44px;height:44px;flex:0 0 44px;background:#2a2fd0}
 .gi b{display:block;font-size:14px}
 .gi span{font-size:12.5px;opacity:.85}
-/* A phone on its side is about 360px tall: tighten the menu and the panels to fit it without scrolling. */
+/* A phone on its side is about 360px tall: tighten the menu and the panels to fit it without scrolling.
+   Where they still overflow, ui.js's fit() zooms them down. */
 @media (max-height:500px){
   .screen{padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
   .wrap{gap:10px}

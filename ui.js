@@ -100,7 +100,23 @@
   function setMuted(m) { store.muted = m; save(); if (master) master.gain.value = m ? 0 : 0.8; var s = 'Sound: ' + (m ? 'off' : 'on'); $('bsound').textContent = s; $('psound').textContent = s; }
 
   /* ---------- flow ---------- */
-  function show(id, on) { $(id).classList.toggle('hidden', !on); }
+  function show(id, on) { $(id).classList.toggle('hidden', !on); if (on && FIT.indexOf(id) >= 0) queueFit(); }
+  /* The menu, pause and finish screens never scroll: where the CSS still leaves one taller than the window,
+     zoom its content down to the largest scale that fits, found by halving, down to half size. The guide scrolls. */
+  var FIT = ['menu', 'pause', 'done'], fitQ = 0;
+  function queueFit() { if (!fitQ) fitQ = requestAnimationFrame(function () { fitQ = 0; fit(); }); }
+  function fit() {
+    FIT.forEach(function (id) {
+      var sc = $(id), w = sc.firstElementChild;
+      if (sc.classList.contains('hidden')) return;
+      var fits = function () { return sc.scrollHeight <= sc.clientHeight; };
+      w.style.zoom = '';
+      if (fits()) return;
+      var lo = 0.5, hi = 1;
+      for (var i = 0; i < 7; i++) { var m = (lo + hi) / 2; w.style.zoom = m; if (fits()) lo = m; else hi = m; }
+      w.style.zoom = lo;
+    });
+  }
   function resetVis() { vis[0].trail.length = 0; vis[1].trail.length = 0; vis[0].rot = 0; vis[1].rot = 0; bolts.length = 0; }
   function spawn(fresh) {
     var cp = G.cps.length ? G.cps[G.cps.length - 1] : null;
@@ -571,6 +587,8 @@
     dotPat = ctx.createPattern(pc, 'repeat');
   }
   window.addEventListener('resize', resize);
+  window.addEventListener('resize', queueFit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueFit);
   var last = 0;
   function frame(ts) {
     var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
