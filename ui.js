@@ -596,13 +596,11 @@
     var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
     update(dt); render(); requestAnimationFrame(frame);
   }
-  function start(data) {
+  function start() {
     resize(); setMuted(!!store.muted); buildGuide();
-    begin(data && data.li >= 0 && data.li < LV.length ? data.li : 0, 'menu', false);
+    begin(0, 'menu', false);
     requestAnimationFrame(frame);
   }
-  var hot = window.claude && window.claude.hot;
-  if (hot && hot.snapshot) hot.snapshot(function () { return { li: G.li }; });
-  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+  start();
   window.__SL = { G: G, begin: begin, LV: LV, ff: function (x) { var tg = DEMOS[G.li], S = G.S; while (S.x < x && !S.dead && !S.done) { while (G.di < tg.length && tg[G.di] <= S.tick) { G.dhold = !G.dhold; G.di++; } SL.step(G.L, S, G.dhold); S.ev.length = 0; } } };
 })();
