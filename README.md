@@ -65,6 +65,12 @@ screenshot drew the title in Syncopate, and `dist/` again with the
 network off, after one online visit, still had all three faces
 (2026-12-06, a scratch probe, not a `smoke.js` line).
 
+Headless checks run with no safe-area insets, where a phone's camera
+cutout adds one. `Emulation.setSafeAreaInsetsOverride`, a DevTools
+protocol call Edge 158 takes, emulates it: with a 48px left inset the
+menu fix of `a9948da` still scrolled at 720×360, which no probe without
+the inset showed (2026-12-06, a scratch probe).
+
 The smoke test fails with `no Chrome, Chromium or Edge found` when it
 finds no browser. Point it at one:
 
