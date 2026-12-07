@@ -21,6 +21,12 @@ Chromium or Edge.
 `solver.js` is the search both `solve.js` and `mkdemo.js` use. `demos.js`
 is generated: never edit it by hand.
 
+There is no linter or formatter, by choice (#22, 2026-12-07): a one-off
+run of ESLint's recommended rules over `core.js`, `levels.js`, `ui.js`
+and `web/` found no bug, every inlined script but the data files
+`levels.js` and `demos.js` runs in strict mode, and the verifier and
+smoke test already run the code. Adding one is the owner's call.
+
 ## Invariants: do not break these
 
 1. **`core.js` stays DOM-free and deterministic**: no `Math.random`, no
