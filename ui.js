@@ -589,6 +589,8 @@
   window.addEventListener('resize', resize);
   window.addEventListener('resize', queueFit);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueFit);
+  // A face first used by a later screen, as Chakra Petch 500 on the finish screen, loads after that screen was fitted.
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', queueFit);
   var last = 0;
   function frame(ts) {
     var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
