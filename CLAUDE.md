@@ -13,10 +13,10 @@ Chromium or Edge.
 | `npm test` | The single entry point for the game's checks, and what `test.yml` runs in CI (`pre-commit.yml` also runs the hooks there: gitleaks, actionlint, zizmor): the state-field check, the verifier, a check that `demos.js` matches what `mkdemo.js` generates, the build, then the smoke test. Non-zero on any failure. |
 | `npm run fields` | `checkstate.js`: three lines, each must say `OK`. Checks invariant 2: every state and player field is copied by `cloneState()`, given to the twin, and changes `key()`, bar the fields its `NOT_KEYED` list excuses with a reason. |
 | `npm run build` | `build.js` inlines `core.js`, `levels.js`, `demos.js` and `ui.js` into `shell.html` and writes `index.html` (ignored by git, byte-reproducible). It refuses a `core.js` that breaks invariant 1 in the ways that invariant lists, and a page that breaks invariant 4's host, dialog, network, download or safe-area rules. It then writes `dist/`, the web app (ignored by git), from `index.html` and `web/`. |
-| `npm run verify` | `solve.js`: five lines per track, each must say `OK`. `node solve.js 1` runs one track by index. |
+| `npm run verify` | `solve.js`: a header and five lines per track; the five must say `OK`. `node solve.js 1` runs one track by 0-based index (`1` is the second). |
 | `npm run demos` | `mkdemo.js` regenerates `demos.js`; every track must print `DONE coins=7`. On failure it leaves `demos.js` untouched. |
-| `npm run diag` | Sanity check that no input and always-hold both die early on every track. |
-| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser, then serves `dist/` on localhost: ten lines, each must say `OK`, one of them a run with `localStorage` refused, two the web app installable and played offline. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. |
+| `npm run diag` | Prints where no input and always-hold end on every track. It asserts nothing, always exits 0, and `npm test` does not run it: read its output. |
+| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser, then serves `dist/` on localhost: ten lines, each must say `OK`, one of them a run with `localStorage` refused, two the web app installable and played offline. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. Its `web offline` line needs fonts.googleapis.com, so it fails with no network. `smoke.js` names the fonts `shell.html` loads: change both together. |
 
 `solver.js` is the search both `solve.js` and `mkdemo.js` use. `demos.js`
 is generated: never edit it by hand.
@@ -32,7 +32,9 @@ is generated: never edit it by hand.
    player field must be added in all of: `cloneState()` in `core.js`, the
    twin spawn inside `step()` in `core.js`, and `key()` in `solver.js`.
    Miss one and the solver and practice checkpoints silently go wrong;
-   `checkstate.js`, run by `npm test`, catches it.
+   `checkstate.js`, run by `npm test`, catches it. The field must also be
+   created in `newState()` or `newPlayer()`: `checkstate.js` walks real
+   runs and refuses a field first set mid-run.
 3. **Any change to `core.js` or `levels.js` invalidates `demos.js`.** Run
    `npm run demos`, then `npm test`, and do not ship unless all 15
    verifier lines are `OK` and all three demos print `DONE coins=7`.
@@ -42,15 +44,21 @@ is generated: never edit it by hand.
    fonts through fonts.googleapis.com; no remote images; no `fetch` to
    other hosts; no `alert`, `confirm` or `prompt`; no downloads;
    `localStorage` only inside `try/catch` (key `shiftline.v1`); audio may
-   start only from a click handler; `viewport-fit=cover` needs the
-   safe-area padding already in `shell.html`. `build.js` refuses a page
-   that breaks the hosts, dialog, network, download or safe-area rules,
-   and `smoke.js` plays the page with `localStorage` refused; nothing
+   start only from a user gesture (a click or the canvas's `pointerdown`);
+   `viewport-fit=cover` needs the safe-area padding already in
+   `shell.html`. `build.js` refuses a page that breaks the hosts, dialog,
+   network, download or safe-area rules. Its scan is plain text over all
+   of `index.html`, comments, CSS and UI strings included: `fetch`,
+   `WebSocket`, `alert(`, `.download` or an `https://` URL to another
+   host (a GitHub link) fails the build even in a comment. `smoke.js`
+   plays the page with `localStorage` refused; nothing
    checks the audio rule. **`dist/` is the web app; `index.html` stays
    the bare page**: `build.js` copies `index.html` with a manifest link, a
    theme colour and the service worker's registration added outside the
    game's scripts, and writes the manifest, `web/sw.js` and the icons
-   `web/icons.js` draws beside it.
+   `web/icons.js` draws beside it. The service worker's cache name is a
+   hash `build.js` fills in: never bump it by hand, but list any new
+   `dist/` file in `SHELL` in `web/sw.js`.
 5. **The game is original work**: own name, art, levels and synthesized
    music. Do not copy Geometry Dash levels, icons, names, sounds or music.
 6. **`ui.js` exposes `window.__SL = { G, begin, LV, ff }`** as a test
@@ -95,10 +103,17 @@ Level options on the level object: `name`, `tag`, `bpm`, `root`, `prog`,
 Every gate but the warp entry `E` spans the whole corridor, so the game
 ignores the row its symbol sits on, and its badge draws at mid-height;
 `E` spans its own row and the rows above and below it, and `e` places
-the warp's exit (`core.js` line 58). Rings, pads, gates and coins each
-fire once per attempt; a ring counts as used only if the player is
-holding as they pass it. In twin mode, form, size and gravity gates
+the warp's exit: each `E` takes the `e` nearest it by column, anywhere
+in the level, and moves only the player who touches it, only in y
+(`buildLevel()` in `core.js`). Rings, pads, gates and coins each fire
+once per attempt; a ring fires only on a fresh press, one no jump, flip
+or other ring has spent, so holding through a jump does not fire the
+next ring. In twin mode, form, size and gravity gates
 apply to both players, the twin taking the opposite gravity.
+
+Three tracks of three coins are hard-coded beyond `levels.js`: `smoke.js`
+requires `coins === 7`, and `ui.js` sizes its save arrays and menu for
+three.
 
 ## Working agreements
 
@@ -113,8 +128,14 @@ apply to both players, the twin taking the opposite gravity.
   [explainer film](https://claude.ai/artifact/Dgh5hy5566PZxmEzQge7bS)
   redraws the game in SVG and shares no code. A change to a form or to
   the game's look leaves it stale: move #10 from Deferred to Open when
-  one lands.
+  one lands. A change to the cube's look also needs `web/icons.js`,
+  which redraws the cube for the web app's icons.
 - The repo is hosted on GitHub. `.github/workflows/test.yml` runs
   `npm test` on every pull request and every push to `main`, and
   `pages.yml` runs it on every push to `main`, then deploys `dist/` to
-  GitHub Pages; keep `npm test` the one command each calls.
+  GitHub Pages; keep `npm test` the one command each calls. The repo
+  requires SHA-pinned actions (`sha_pinning_required` in
+  `.github/repo-settings.json`): a new `uses:` must pin a full commit
+  SHA, or Actions refuses the run.
+- Commits are conventional and scoped by area (`fix(ui):`, `feat(web):`,
+  `test(smoke):`), with a lowercase, imperative subject.
