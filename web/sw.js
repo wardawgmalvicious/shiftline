@@ -5,6 +5,8 @@
 // page, the manifest and the icons, and the fonts, so the installed app
 // starts with the network off. The page is one self-contained file, so a
 // new version takes over at once and a page already open keeps running.
+// Navigation is cache first, so the launch that fetches a new version
+// still shows the cached page, and the next launch shows the new one.
 var VERSION = '__VERSION__';
 var FONT_CSS = '__FONT_CSS__';
 var CACHE = 'shiftline-' + VERSION;

@@ -9,8 +9,11 @@ installable web app at
 [wardawgmalvicious.github.io/shiftline](https://wardawgmalvicious.github.io/shiftline/).
 On Android it installs to the home screen, opens full screen in
 landscape and starts with the network off: checked by hand in Edge on
-Android on 2026-12-06, and on every build, for the install and the
-offline start, by a desktop headless browser.
+a Pixel 11 Pro on 2026-12-06, where the title screen also fit without
+scrolling, and on every build, for the install and the offline start,
+by a desktop headless browser. After a deploy, the installed app's
+first launch still shows the page it had cached and the next launch
+shows the new one, so a check on the phone opens it twice.
 
 ## Build and play
 
