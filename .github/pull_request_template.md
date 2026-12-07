@@ -25,7 +25,7 @@ What was measured, and how, so a reviewer can measure it again: the command and
 its result. "Tests pass" asserts nothing a reader can re-check.
 
 At minimum, `npm test`: all 3 state-field lines OK, all 15 verifier lines OK,
-demos.js matching mkdemo.js, and all 8 smoke lines OK. A change to core.js
+demos.js matching mkdemo.js, and all 10 smoke lines OK. A change to core.js
 or levels.js also reruns `npm run demos`, and every track prints
 `DONE coins=7`.
 -->
