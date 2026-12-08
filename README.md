@@ -16,7 +16,7 @@ first launch still shows the page it had cached and the next launch
 shows the new one, so a check on the phone opens it twice.
 
 Played in an Edge tab on the same phone on 2026-12-08, all three
-tracks ran without stutter or dropped frames, the music started on the
+tracks ran smoothly with no stutter seen, the music started on the
 first tap and kept time with the track, and the effects played. Not
 yet checked by hand: Chrome on Android, whether it offers the install
 and the installed app behaves as it does from Edge; and iOS, Safari's
