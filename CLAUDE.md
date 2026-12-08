@@ -142,12 +142,8 @@ three.
   before starting one. The board holds the candidates, the open
   decisions and the known defects as issues;
   `.claude/rules/handoff-briefs.md` prints it.
-- A separate
-  [explainer film](https://claude.ai/artifact/Dgh5hy5566PZxmEzQge7bS)
-  redraws the game in SVG and shares no code. A change to a form or to
-  the game's look leaves it stale: move #10 from Deferred to Open when
-  one lands. A change to the cube's look also needs `web/icons.js`,
-  which redraws the cube for the web app's icons.
+- A change to the cube's look also needs `web/icons.js`, which redraws
+  the cube for the web app's icons.
 - The repo is hosted on GitHub. `.github/workflows/test.yml` runs
   `npm test` on every pull request and every push to `main`, and
   `pages.yml` runs it on every push to `main`, then deploys `dist/` to
