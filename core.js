@@ -12,6 +12,7 @@ var SL = (function () {
   var PORTAL_CH = 'CHOUWMXGDF56789mnIiTtE';
   var G_CUBE = 100, JV = 20.9;
 
+  function err(L, msg) { (L.errors = L.errors || []).push(msg); }
   function buildLevel(def) {
     var L = { name: def.name, def: def, objs: [], texts: [], hues: [], exits: [], nTrig: 0, coins: 0 };
     var W = 0, cells = [];
@@ -28,9 +29,10 @@ var SL = (function () {
         for (c = 0; c < row.length; c++) { var ch = row[c]; if (ch === 'c') hueCols.push(c); else if (ch !== '.' && ch !== ' ') cells.push([W + c, y, ch]); }
       }
       hueCols.sort(function (a, b) { return a - b; });
-      if (hueCols.length !== Math.max(0, hs.length - 1)) (L.errors = L.errors || []).push('section ' + si + ' has ' + hueCols.length + ' colour triggers for ' + Math.max(0, hs.length - 1) + ' hues after its own');
+      var want = Math.max(0, hs.length - 1);
+      if (hueCols.length !== want) err(L, 'section ' + si + ' has ' + hueCols.length + ' colour triggers for ' + want + ' hues after its own');
       for (k = 0; k < hueCols.length && k + 1 < hs.length; k++) {
-        if (k && hueCols[k] === hueCols[k - 1]) (L.errors = L.errors || []).push('section ' + si + ' has two colour triggers at column ' + hueCols[k]);
+        if (k && hueCols[k] === hueCols[k - 1]) err(L, 'section ' + si + ' has two colour triggers at column ' + hueCols[k]);
         L.hues.push({ x: W + hueCols[k], hue: hs[k + 1] });
       }
       W += w;
@@ -67,7 +69,7 @@ var SL = (function () {
     } else if (PORTAL_CH.indexOf(ch) >= 0) o = { k: 'portal', kind: ch, x: x, y: y, id: L.nTrig++, x0: x + 0.2, x1: x + 0.8, y0: ch === 'E' ? y - 1 : 0, y1: ch === 'E' ? y + 2 : CEIL };
     else if (ch === 'e') { L.exits.push({ x: x, y: y }); o = { k: 'exit', x: x, y: y }; }
     else if (ch === '$') o = { k: 'coin', cx: x + 0.5, cy: y + 0.5, id: L.nTrig++, idx: L.coins++, x0: x, x1: x + 1, y0: y, y1: y + 1 };
-    else { (L.errors = L.errors || []).push('unknown char ' + ch + ' at ' + x + ',' + y); return; }
+    else { err(L, 'unknown char ' + ch + ' at ' + x + ',' + y); return; }
     L.objs.push(o);
   }
 
