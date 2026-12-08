@@ -172,10 +172,10 @@ async function attach(cdp, targetId, errors) {
 // The web app in dist/, served as GitHub Pages serves it: the browser must
 // find it installable, and once its service worker controls the page, the
 // page must start and play with the network off, its fonts included. It
-// takes a tab of its own: the first page target, which run() plays in, was
-// edge://sync-confirmation-dialog/ in headless Edge 158, and answered no
-// installability question (2026-12-06). A demo replay waits on no frame,
-// so a hidden tab costs nothing here.
+// takes a tab of its own, since run()'s tab refuses localStorage by then; an
+// edge://sync-confirmation-dialog/ target, which run() once played in,
+// answered no installability question (2026-12-06). A demo replay waits on
+// no frame, so a hidden tab costs nothing here.
 async function webApp(cdp, errors, line) {
   const server = await serveDist();
   try {
@@ -235,11 +235,14 @@ async function run(cdp, errors) {
   let failed = false;
   const line = (name, ok, detail) => { if (!ok) failed = true; console.log('  ' + name + ': ' + (ok ? 'OK' : 'FAIL') + (detail ? ' ' + detail : '')); };
 
-  // Use the tab the browser opened. A second tab can leave the page hidden,
-  // and the game pauses a run when the page is hidden.
+  // Use the about:blank tab the browser opened, found by its URL. A second
+  // tab can leave the page hidden, and the game pauses a run when the page is
+  // hidden. Headless Edge 158 can list its own edge://sync-confirmation-dialog/
+  // first, a page 0x0 when listed, and the game played there in a 500x320
+  // window or in none, no frame drawn (#27, 2026-12-07).
   const { targetInfos } = await cdp.send('Target.getTargets');
-  const tab = targetInfos.find((t) => t.type === 'page');
-  if (!tab) throw new Error('the browser opened no tab');
+  const tab = targetInfos.find((t) => t.type === 'page' && t.url === 'about:blank');
+  if (!tab) throw new Error('the browser opened no about:blank tab: ' + (targetInfos.filter((t) => t.type === 'page').map((t) => t.url).join(', ') || 'no tab at all'));
   const { send, evaluate, nextLoad } = await attach(cdp, tab.targetId, errors);
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   const load = nextLoad();
@@ -290,8 +293,12 @@ async function run(cdp, errors) {
   }
   line('play', ...(await playToDeath()));
 
+  // getImageData throws on a canvas 0 wide or tall, which would stop every
+  // later line printing: report it as a canvas with no colours instead.
   const painted = await evaluate(`(() => {
-    const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const c = document.getElementById('cv');
+    if (!c.width || !c.height) return { w: c.width, h: c.height, colours: 0 };
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     const seen = new Set();
     for (let i = 0; i < d.length; i += 4 * 101) if (d[i + 3]) seen.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]);
     return { w: c.width, h: c.height, colours: seen.size };
