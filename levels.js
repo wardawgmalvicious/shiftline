@@ -10,6 +10,7 @@ var SL_LEVELS = (function () {
     return a;
   }
   // rows: { 'y' | 'y0-y1': 'spec' }  spec tokens = symbol + col or col range
+  // hue: a number, or [hue, h1, h2, ...] where each colour trigger 'c' in rows takes the next of h1, h2, ..., left to right
   function sec(w, hue, rows, text) {
     var grid = [], y, k;
     for (y = 0; y < 10; y++) grid.push(ln(w, ''));

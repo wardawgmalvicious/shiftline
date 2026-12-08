@@ -15,14 +15,23 @@ var SL = (function () {
   function buildLevel(def) {
     var L = { name: def.name, def: def, objs: [], texts: [], hues: [], exits: [], nTrig: 0, coins: 0 };
     var W = 0, cells = [];
-    def.sections.forEach(function (sec) {
+    def.sections.forEach(function (sec, si) {
       var rows = sec.rows, w = sec.w || 0, ri, c;
+      // hue is a number or a list: the section's own hue, then one for each colour trigger 'c', left to right.
+      // A trigger is no object: it becomes an entry of L.hues, which only the renderer reads, so it cannot change a run.
+      var hs = sec.hue == null ? [] : [].concat(sec.hue), trig = [];
       for (ri = 0; ri < rows.length; ri++) w = Math.max(w, rows[ri].length);
-      if (sec.hue != null) L.hues.push({ x: W, hue: sec.hue });
+      if (hs.length) L.hues.push({ x: W, hue: hs[0] });
       if (sec.text) sec.text.forEach(function (t) { L.texts.push({ x: W + t[0], y: t[1], s: t[2] }); });
       for (ri = 0; ri < rows.length; ri++) {
         var y = rows.length - 1 - ri, row = rows[ri];
-        for (c = 0; c < row.length; c++) { var ch = row[c]; if (ch !== '.' && ch !== ' ') cells.push([W + c, y, ch]); }
+        for (c = 0; c < row.length; c++) { var ch = row[c]; if (ch === 'c') trig.push(c); else if (ch !== '.' && ch !== ' ') cells.push([W + c, y, ch]); }
+      }
+      trig.sort(function (a, b) { return a - b; });
+      if (trig.length !== Math.max(0, hs.length - 1)) (L.errors = L.errors || []).push('section ' + si + ' has ' + trig.length + ' colour triggers for ' + Math.max(0, hs.length - 1) + ' hues after its own');
+      for (c = 0; c < trig.length && c + 1 < hs.length; c++) {
+        if (c && trig[c] === trig[c - 1]) (L.errors = L.errors || []).push('section ' + si + ' has two colour triggers at column ' + trig[c]);
+        L.hues.push({ x: W + trig[c], hue: hs[c + 1] });
       }
       W += w;
     });

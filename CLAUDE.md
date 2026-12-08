@@ -83,7 +83,9 @@ smoke test already run the code. Adding one is the owner's call.
 space-separated tokens; a token is one symbol followed by a column or a
 column range. Digit symbols read oddly: `'73'` is symbol `7` at column 3,
 `'680'` is symbol `6` at column 80. `labels` are `[x, y, 'TEXT']`. The
-corridor is 10 blocks tall, rows 0 (floor) to 9.
+corridor is 10 blocks tall, rows 0 (floor) to 9. `hue` is a number, or a
+list where the section uses colour triggers: its own hue first, then one
+for each `c`, left to right.
 
 | Symbols | Meaning |
 | --- | --- |
@@ -102,6 +104,7 @@ corridor is 10 blocks tall, rows 0 (floor) to 9.
 | `I` `i` | mirror on, off |
 | `T` `t` | twin on, off |
 | `E` `e` | warp entry, warp exit |
+| `c` | colour trigger |
 
 Level options on the level object: `name`, `tag`, `bpm`, `root`, `prog`,
 `lead` (music), `speed0`, `mode0`.
@@ -116,6 +119,15 @@ once per attempt; a ring fires only on a fresh press, one no jump, flip
 or other ring has spent, so holding through a jump does not fire the
 next ring. In twin mode, form, size and gravity gates
 apply to both players, the twin taking the opposite gravity.
+
+A colour trigger `c` changes drawing alone: the background eases to its
+hue as the player nears its column, as it does at a section's start. It
+is invisible, its row is ignored, and it is no object: `buildLevel()`
+turns it into an entry of `L.hues`, which only `ui.js` reads, so it
+cannot change a run and needs no state. `c` takes one cell like any
+symbol, so put it on a row whose cell at that column is empty. A section
+whose triggers and listed hues differ in number, or with two triggers in
+one column, is a parse error that fails `npm run verify`.
 
 Three tracks of three coins are hard-coded beyond `levels.js`: `smoke.js`
 requires `coins === 7`, and `ui.js` sizes its save arrays and menu for
