@@ -171,7 +171,7 @@
           for (var q = 0; q < S.P.length; q++) burst(S.x, S.P[q].y, PAPER, 8, 6);
           break;
         case 'die':
-          p = S.P[e[1]] || S.P[0]; burst(S.x, p.y, SUN, 18, 12); burst(S.x, p.y, CORAL, 14, 9); G.shake = 0.35; G.deadT = 0; sfx('die');
+          var j = S.P[e[1]] ? e[1] : 0; p = S.P[j]; burst(S.x, p.y, skin[j][1], 18, 12); burst(S.x, p.y, skin[j][2], 14, 9); G.shake = 0.35; G.deadT = 0; sfx('die');
           if (G.mode === 'play') {
             if (!G.practice) { stopMusic(); var pc = pct(); if (pc > store.best[G.li]) { store.best[G.li] = pc; save(); } }
             else { if (G.respT < 0.6 && G.cps.length) { if (++G.quick >= 2) { G.cps.pop(); G.quick = 0; toast('BAD CHECKPOINT REMOVED'); } } else G.quick = 0; }
@@ -245,7 +245,7 @@
       }
       if (p.mode === SL.WAVE || p.dash) { v.trail.push(S.x, p.y); if (v.trail.length > 400) v.trail.splice(0, 2); }
       else if (v.trail.length) v.trail.splice(0, Math.min(v.trail.length, 8));
-      if (p.mode === SL.SHIP && S.hold && Math.random() < 0.5) parts.push({ x: S.x - 0.6, y: p.y, vx: -4 - Math.random() * 3, vy: (Math.random() - 0.5) * 2, l: 0.3, m: 0.3, c: CORAL, s: 0.12 });
+      if (p.mode === SL.SHIP && S.hold && Math.random() < 0.5) parts.push({ x: S.x - 0.6, y: p.y, vx: -4 - Math.random() * 3, vy: (Math.random() - 0.5) * 2, l: 0.3, m: 0.3, c: skin[i][2], s: 0.12 });
     }
     for (i = parts.length - 1; i >= 0; i--) { p = parts[i]; p.l -= dt; if (p.l <= 0) { parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 14 * dt; }
     for (i = bolts.length - 1; i >= 0; i--) { bolts[i].t -= dt; if (bolts[i].t <= 0) bolts.splice(i, 1); }
