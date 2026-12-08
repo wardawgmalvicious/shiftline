@@ -10,11 +10,15 @@ var SL = (function () {
   var ORB_CH = { y: 'yellow', p: 'pink', r: 'red', b: 'blue', g: 'green', k: 'black', d: 'dash' };
   var PAD_CH = { Y: ['yellow', 0], P: ['pink', 0], R: ['red', 0], B: ['blue', 0], '1': ['yellow', 1], '2': ['pink', 1], '3': ['red', 1], '4': ['blue', 1] };
   var PORTAL_CH = 'CHOUWMXGDF56789mnIiTtE';
+  // A slope is half a block, cut corner to corner at 45 degrees. Its grid value says which half is solid: 2 (A) and
+  // 3 (Z) stand on their bottom edge, A's cut climbing to the right and Z's dropping; 4 (a) and 5 (z) hang from
+  // their top edge, a's cut dropping to the right and z's climbing. A block is 1.
+  var SLOPE_CH = { A: 2, Z: 3, a: 4, z: 5 };
   var G_CUBE = 100, JV = 20.9;
 
   function err(L, msg) { (L.errors = L.errors || []).push(msg); }
   function buildLevel(def) {
-    var L = { name: def.name, def: def, objs: [], texts: [], hues: [], exits: [], nTrig: 0, coins: 0 };
+    var L = { name: def.name, def: def, objs: [], texts: [], hues: [], exits: [], nTrig: 0, coins: 0, slopes: 0 };
     var W = 0, cells = [];
     def.sections.forEach(function (sec, si) {
       var rows = sec.rows, w = sec.w || 0, ri, c;
@@ -55,6 +59,7 @@ var SL = (function () {
   function place(L, x, y, ch) {
     var o;
     if (ch === '#') { if (y < GH) L.grid[x * GH + y] = 1; return; }
+    if (SLOPE_CH[ch]) { if (y < GH) { L.grid[x * GH + y] = SLOPE_CH[ch]; L.slopes++; } return; }
     if (ch === '^') o = { k: 'spike', d: 1, x: x, y: y, x0: x + 0.36, x1: x + 0.64, y0: y, y1: y + 0.6 };
     else if (ch === 'v') o = { k: 'spike', d: -1, x: x, y: y, x0: x + 0.36, x1: x + 0.64, y0: y + 0.4, y1: y + 1 };
     else if (ch === ',') o = { k: 'spike', d: 1, small: 1, x: x, y: y, x0: x + 0.38, x1: x + 0.62, y0: y, y1: y + 0.3 };
@@ -141,16 +146,42 @@ var SL = (function () {
     else if (k === 'portal') { S.used[o.id] = 1; applyPortal(L, S, p, o); }
   }
   function solid(L, c, r) { return c >= 0 && c < L.W && r >= 0 && r < GH && L.grid[c * GH + r] === 1; }
+  function cell(L, c, r) { return c >= 0 && c < L.W && r >= 0 && r < GH ? L.grid[c * GH + r] : 0; }
+  // Where the cut of slope t in cell (c, r) meets a body spanning x0 to x1: its highest point under the body for a
+  // standing slope, its lowest point over the body for a hanging one.
+  function slopeY(t, c, r, x0, x1) {
+    var a = Math.max(x0, c) - c, b = Math.min(x1, c + 1) - c;
+    return t === 2 ? r + b : t === 3 ? r + 1 - a : t === 4 ? r + 1 - b : r + a;
+  }
+  // How fast that point climbs as the body crosses the cell at vx: not at all while the body spans the cut's high end.
+  function slopeV(t, c, x0, x1, vx) {
+    return t === 2 ? (x1 < c + 1 ? vx : 0) : t === 3 ? (x0 > c ? -vx : 0) : t === 4 ? (x1 < c + 1 ? -vx : 0) : (x0 > c ? vx : 0);
+  }
+  // Does the box x0..x1, y0..y1 reach into the solid half of slope t in cell (c, r)?
+  function inSlope(t, c, r, x0, x1, y0, y1) {
+    if (x1 <= c || x0 >= c + 1 || y1 <= r || y0 >= r + 1) return false;
+    var a = Math.max(x0, c) - c, b = Math.min(x1, c + 1) - c, lo = Math.max(y0, r) - r, hi = Math.min(y1, r + 1) - r;
+    return t === 2 ? lo < b : t === 3 ? lo < 1 - a : t === 4 ? hi > 1 - b : hi > a;
+  }
 
   function spiderTP(L, S, p, half) {
-    var x = S.x, cols = [Math.floor(x - 0.3), Math.floor(x + 0.3)], y0 = p.y, t, r, i;
+    // The far surface is the first face past the body's leading edge e: a block's, a slope's flat edge, or its cut.
+    var x = S.x, cols = [Math.floor(x - 0.3), Math.floor(x + 0.3)], y0 = p.y, t, r, i, e, v, s;
     if (p.g === 1) {
-      t = CEIL;
-      for (i = 0; i < 2; i++) for (r = Math.ceil(p.y + half - 1e-6); r < GH; r++) if (solid(L, cols[i], r)) { t = Math.min(t, r); break; }
+      t = CEIL; e = p.y + half - 1e-6;
+      for (i = 0; i < 2; i++) for (r = Math.floor(e); r < GH; r++) {
+        v = cell(L, cols[i], r); if (!v) continue;
+        s = v > 3 ? slopeY(v, cols[i], r, x - 0.3, x + 0.3) : r;
+        if (s >= e) { t = Math.min(t, s); break; }
+      }
       p.y = t - half;
     } else {
-      t = 0;
-      for (i = 0; i < 2; i++) for (r = Math.floor(p.y - half + 1e-6) - 1; r >= 0; r--) if (solid(L, cols[i], r)) { t = Math.max(t, r + 1); break; }
+      t = 0; e = p.y - half + 1e-6;
+      for (i = 0; i < 2; i++) for (r = Math.floor(e); r >= 0; r--) {
+        v = cell(L, cols[i], r); if (!v) continue;
+        s = v === 2 || v === 3 ? slopeY(v, cols[i], r, x - 0.3, x + 0.3) : r + 1;
+        if (s <= e) { t = Math.max(t, s); break; }
+      }
       p.y = t + half;
     }
     p.g = -p.g; p.vy = 0; p.ground = true;
@@ -200,6 +231,7 @@ var SL = (function () {
     }
     p.y += p.vy * DT;
     // 4. collide
+    var was = p.ground;
     p.ground = false;
     if (p.y - half < 0) { p.y = half; if (p.vy < 0) p.vy = 0; if (g === 1) p.ground = true; }
     if (p.y + half > CEIL) { p.y = CEIL - half; if (p.vy > 0) p.vy = 0; if (g === -1) p.ground = true; }
@@ -224,6 +256,34 @@ var SL = (function () {
         if (headOK && vrel >= -1e-6 && headPen <= tol) { p.y = g === 1 ? bot - half : top + half; p.vy = 0; continue; }
         var ih = 0.15 * size + S.pad;
         if (x + ih > c && x - ih < c + 1 && p.y + ih > bot && p.y - ih < top) return die(S, 'block', pi);
+      }
+    }
+    // A slope's cut carries the side of the body that meets it, the feet or a flying form's head, at the pace the cut
+    // climbs or drops under the body, so a body run off the top of a climb keeps that pace and flies. Feet that were
+    // grounded follow a cut dropping away from them. Then a body still in a slope's solid half crashes; the wave
+    // crashes on touching one, as on a block.
+    if (L.slopes) {
+      var xa = x - half, xb = x + half, near = vx * DT + 1e-3, t, up, sy, sv, pen, sh, pass, hit = 0, fp = 0, fy = 0, fv = 0, hp = 0, hy = 0, hv = 0;
+      for (pass = p.mode === WAVE ? 1 : 0; pass < 2; pass++) {
+        sh = (p.mode === WAVE ? size * 0.22 : size * 0.15) + S.pad;
+        r0 = Math.max(0, Math.floor(p.y - half + 1e-6) - 1); r1 = Math.min(GH - 1, Math.floor(p.y + half - 1e-6) + 1);
+        for (c = Math.max(0, cc0); c <= cc1 && c < L.W; c++) for (r = r0; r <= r1; r++) {
+          t = L.grid[c * GH + r]; if (t < 2) continue;
+          if (pass) { if (inSlope(t, c, r, x - sh, x + sh, p.y - sh, p.y + sh)) return die(S, 'slope', pi); continue; }
+          up = t < 4; sy = slopeY(t, c, r, xa, xb); sv = slopeV(t, c, xa, xb, vx);
+          pen = up ? sy - (p.y - half) : p.y + half - sy;
+          if (up === (g === 1)) {
+            if (pen > 0 ? (p.vy - sv) * g <= 1e-6 && pen <= 0.34 * size + Math.abs(p.vy - sv) * DT - S.pad : was && p.vy * g <= 1e-6 && sv * g < 0 && pen >= -near) {
+              if (!(hit & 1) || pen > fp) { hit |= 1; fp = pen; fy = sy; fv = sv; }
+            }
+          } else if (headOK && pen > 0 && (sv - p.vy) * g <= 1e-6 && pen <= 0.34 * size + Math.abs(p.vy - sv) * DT - S.pad) {
+            if (!(hit & 2) || pen > hp) { hit |= 2; hp = pen; hy = sy; hv = sv; }
+          }
+        }
+        if (hit & 1) { p.y = fy + g * half; p.vy = fv; p.ground = true; }
+        if (hit & 2) { p.y = hy - g * half; p.vy = hv; }
+        if (hit) p.y = Math.max(half, Math.min(CEIL - half, p.y));
+        hit = 0;
       }
     }
     // 5. hazards

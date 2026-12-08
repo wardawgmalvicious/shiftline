@@ -103,7 +103,7 @@ start, and shows it on the start after.
 
 | File | Role |
 | --- | --- |
-| `core.js` | Deterministic simulation, no DOM: level parser, physics for the 8 forms, gates, rings, pads, collisions. Runs unchanged in Node and the browser. |
+| `core.js` | Deterministic simulation, no DOM: level parser, physics for the 8 forms, gates, rings, pads, slopes, collisions. Runs unchanged in Node and the browser. |
 | `levels.js` | The three tracks, in a small DSL. |
 | `ui.js` | Canvas renderer, Web Audio music and effects, input, menus, practice mode, field guide. |
 | `shell.html` | Markup and CSS, with four placeholders the build fills. |

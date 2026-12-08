@@ -90,6 +90,8 @@ for each `c`, left to right.
 | Symbols | Meaning |
 | --- | --- |
 | `#` | block |
+| `A` `Z` | slope standing on its bottom edge: climbing to the right, dropping |
+| `a` `z` | slope hanging from its top edge: dropping to the right, climbing |
 | `^` `v` | spike up, spike hanging |
 | `,` `;` | small spike up, small spike hanging |
 | `S` `s` | large blade, small blade |
@@ -108,6 +110,18 @@ for each `c`, left to right.
 
 Level options on the level object: `name`, `tag`, `bpm`, `root`, `prog`,
 `lead` (music), `speed0`, `mode0`.
+
+A slope is half a block, cut corner to corner at 45 degrees; `a` and `z`
+are `A` and `Z` turned top to bottom, for a player on the ceiling. The
+cut carries a player's feet, and a flying form's head, at the pace it
+climbs or drops, so a player run off the top of a climb keeps that pace
+and flies, higher at a faster speed gate; a jump from a slope is the
+plain jump. Grounded feet follow a cut that drops away from them. A
+slope's square side is a wall, so running into it is a crash, and the
+wave crashes on touching a slope at all, as on a block. A slope is a
+grid cell, not an object: `L.grid` holds 1 for a block and 2 to 5 for
+`A`, `Z`, `a`, `z`, `SL.solid()` is true of a block alone, and slopes
+add no state field.
 
 Every gate but the warp entry `E` spans the whole corridor, so the game
 ignores the row its symbol sits on, and its badge draws at mid-height;
