@@ -16,8 +16,10 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
   /* The player's colours: a name, a body and an accent, which every form and the trail are drawn from.
      skin holds the pair in use, the player's then the twin's: the twin wears Mint, or Sun beside a Mint player. */
-  var PALS = [['Sun', SUN, CORAL], ['Coral', CORAL, SUN], ['Mint', MINT, PAPER], ['Sky', '#3fa9ff', PAPER], ['Violet', '#b48bff', SUN], ['Pink', '#ff7ac8', PAPER]];
-  var skin = [PALS[0], PALS[2]];
+  var PAL_SUN = { name: 'Sun', body: SUN, accent: CORAL }, PAL_MINT = { name: 'Mint', body: MINT, accent: PAPER };
+  var PALS = [PAL_SUN, { name: 'Coral', body: CORAL, accent: SUN }, PAL_MINT, { name: 'Sky', body: '#3fa9ff', accent: PAPER },
+    { name: 'Violet', body: '#b48bff', accent: SUN }, { name: 'Pink', body: '#ff7ac8', accent: PAPER }];
+  var skin = [PAL_SUN, PAL_MINT];
 
   var G = { mode: 'menu', paused: false, li: 0, L: LV[0], S: null, practice: false, attempts: 1, cps: [], hold: false,
     acc: 0, deadT: -1, doneT: -1, shown: false, di: 0, dhold: false, time: 0, hue: 222, mir: 1, shake: 0, lastCp: 0, respT: 0, quick: 0, runT: 0 };
@@ -171,7 +173,7 @@
           for (var q = 0; q < S.P.length; q++) burst(S.x, S.P[q].y, PAPER, 8, 6);
           break;
         case 'die':
-          var j = S.P[e[1]] ? e[1] : 0; p = S.P[j]; burst(S.x, p.y, skin[j][1], 18, 12); burst(S.x, p.y, skin[j][2], 14, 9); G.shake = 0.35; G.deadT = 0; sfx('die');
+          var j = S.P[e[1]] ? e[1] : 0; p = S.P[j]; burst(S.x, p.y, skin[j].body, 18, 12); burst(S.x, p.y, skin[j].accent, 14, 9); G.shake = 0.35; G.deadT = 0; sfx('die');
           if (G.mode === 'play') {
             if (!G.practice) { stopMusic(); var pc = pct(); if (pc > store.best[G.li]) { store.best[G.li] = pc; save(); } }
             else { if (G.respT < 0.6 && G.cps.length) { if (++G.quick >= 2) { G.cps.pop(); G.quick = 0; toast('BAD CHECKPOINT REMOVED'); } } else G.quick = 0; }
@@ -245,7 +247,7 @@
       }
       if (p.mode === SL.WAVE || p.dash) { v.trail.push(S.x, p.y); if (v.trail.length > 400) v.trail.splice(0, 2); }
       else if (v.trail.length) v.trail.splice(0, Math.min(v.trail.length, 8));
-      if (p.mode === SL.SHIP && S.hold && Math.random() < 0.5) parts.push({ x: S.x - 0.6, y: p.y, vx: -4 - Math.random() * 3, vy: (Math.random() - 0.5) * 2, l: 0.3, m: 0.3, c: skin[i][2], s: 0.12 });
+      if (p.mode === SL.SHIP && S.hold && Math.random() < 0.5) parts.push({ x: S.x - 0.6, y: p.y, vx: -4 - Math.random() * 3, vy: (Math.random() - 0.5) * 2, l: 0.3, m: 0.3, c: skin[i].accent, s: 0.12 });
     }
     for (i = parts.length - 1; i >= 0; i--) { p = parts[i]; p.l -= dt; if (p.l <= 0) { parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 14 * dt; }
     for (i = bolts.length - 1; i >= 0; i--) { bolts[i].t -= dt; if (bolts[i].t <= 0) bolts.splice(i, 1); }
@@ -464,7 +466,7 @@
     }
     // players
     if (!S.dead) for (i = 0; i < S.P.length; i++) {
-      var p = S.P[i], v = vis[i], s = (p.mini ? 0.6 : 1) * U, A = skin[i][1], B = skin[i][2];
+      var p = S.P[i], v = vis[i], s = (p.mini ? 0.6 : 1) * U, A = skin[i].body, B = skin[i].accent;
       if (v.trail.length > 3) {
         ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(X(v.trail[0]), Y(v.trail[1]));
         for (c = 2; c < v.trail.length; c += 2) ctx.lineTo(X(v.trail[c]), Y(v.trail[c + 1]));
@@ -507,17 +509,17 @@
   /* The menu's swatches, a cube per palette. The pick is saved by name: a save from before there was one,
      or one naming a palette since removed, wears Sun. */
   function setSkin(name) {
-    var p = PALS[0], sw = $('swatches').children, i;
-    for (i = 0; i < PALS.length; i++) if (PALS[i][0] === name) p = PALS[i];
-    skin[0] = p; skin[1] = p === PALS[2] ? PALS[0] : PALS[2];
+    var p = PAL_SUN, sw = $('swatches').children, i;
+    for (i = 0; i < PALS.length; i++) if (PALS[i].name === name) p = PALS[i];
+    skin[0] = p; skin[1] = p === PAL_MINT ? PAL_SUN : PAL_MINT;
     for (i = 0; i < sw.length; i++) sw[i].setAttribute('aria-pressed', PALS[i] === p ? 'true' : 'false');
   }
   function buildSwatches() {
     var box = $('swatches');
     PALS.forEach(function (p) {
-      var b = document.createElement('button'); b.className = 'sw'; b.title = p[0]; b.setAttribute('aria-label', 'Player colour: ' + p[0]);
-      b.appendChild(icon(function (x, u) { drawForm(x, 0, u * 1.7, p[1], p[2], 0, false, false); }));
-      b.addEventListener('click', function (e) { e.stopPropagation(); store.colour = p[0]; save(); setSkin(p[0]); });
+      var b = document.createElement('button'); b.className = 'sw'; b.title = p.name; b.setAttribute('aria-label', 'Player colour: ' + p.name);
+      b.appendChild(icon(function (x, u) { drawForm(x, 0, u * 1.7, p.body, p.accent, 0, false, false); }));
+      b.addEventListener('click', function (e) { e.stopPropagation(); store.colour = p.name; save(); setSkin(p.name); });
       box.appendChild(b);
     });
     setSkin(store.colour);
