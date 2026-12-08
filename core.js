@@ -271,12 +271,14 @@ var SL = (function () {
           t = L.grid[c * GH + r]; if (t < 2) continue;
           if (pass) { if (inSlope(t, c, r, x - sh, x + sh, p.y - sh, p.y + sh)) return die(S, 'slope', pi); continue; }
           up = t < 4; sy = slopeY(t, c, r, xa, xb); sv = slopeV(t, c, xa, xb, vx);
-          pen = up ? sy - (p.y - half) : p.y + half - sy;
+          pen = up ? sy - (p.y - half) : p.y + half - sy; tol = 0.34 * size + Math.abs(p.vy - sv) * DT - S.pad;
           if (up === (g === 1)) {
-            if (pen > 0 ? (p.vy - sv) * g <= 1e-6 && pen <= 0.34 * size + Math.abs(p.vy - sv) * DT - S.pad : was && p.vy * g <= 1e-6 && sv * g < 0 && pen >= -near) {
+            // Landing needs feet past the cut and closing on it. Following needs neither: in the tick a drop begins,
+            // gravity can sink the feet a hair past a cut that is already falling away faster than they are.
+            if (pen <= tol && (pen > 0 && (p.vy - sv) * g <= 1e-6 || was && p.vy * g <= 1e-6 && sv * g < 0 && pen >= -near)) {
               if (!(hit & 1) || pen > fp) { hit |= 1; fp = pen; fy = sy; fv = sv; }
             }
-          } else if (headOK && pen > 0 && (sv - p.vy) * g <= 1e-6 && pen <= 0.34 * size + Math.abs(p.vy - sv) * DT - S.pad) {
+          } else if (headOK && pen > 0 && (sv - p.vy) * g <= 1e-6 && pen <= tol) {
             if (!(hit & 2) || pen > hp) { hit |= 2; hp = pen; hy = sy; hv = sv; }
           }
         }
