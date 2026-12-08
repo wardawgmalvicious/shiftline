@@ -15,6 +15,14 @@ by a desktop headless browser. After a deploy, the installed app's
 first launch still shows the page it had cached and the next launch
 shows the new one, so a check on the phone opens it twice.
 
+Played in an Edge tab on the same phone on 2026-12-08, all three
+tracks ran without stutter or dropped frames, the music started on the
+first tap and kept time with the track, and the effects played. Not
+yet checked by hand: Chrome on Android, whether it offers the install
+and the installed app behaves as it does from Edge; and iOS, Safari's
+Add to Home Screen, the same checks, and whether it honours the
+manifest's landscape lock.
+
 ## Build and play
 
 Needs Node 22 or later. There are no dependencies, so no install step.
