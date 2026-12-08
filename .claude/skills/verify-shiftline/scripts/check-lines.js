@@ -120,7 +120,10 @@ function parse(text) {
 
 // The last lines of npm test's output, where a script that stopped it says
 // why, without Node's stack frames and version footer.
-const ending = (text) => text.split(/\r?\n/).filter((l) => l.trim() && !/^\s+at |^Node\.js v/.test(l)).slice(-8);
+// Enough lines for a crash's file, source line, caret and error, or a failing
+// script's last report lines.
+const ENDING_LINES = 8;
+const ending = (text) => text.split(/\r?\n/).filter((l) => l.trim() && !/^\s+at |^Node\.js v/.test(l)).slice(-ENDING_LINES);
 
 // Prints the table and the problems; returns whether everything is in order.
 // exit is npm test's exit code, or null when the output came from a log.
