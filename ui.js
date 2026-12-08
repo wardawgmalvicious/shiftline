@@ -313,6 +313,20 @@
     else { c.moveTo(x + 0.06 * u, y - u); c.lineTo(x + 0.5 * u, y - u + h * u); c.lineTo(x + 0.94 * u, y - u); }
     c.closePath();
   }
+  /* A slope's solid half, the cell's top-left corner at (x, y): grid values 2 to 5, as core.js gives them.
+     e widens it past its two square edges, never past its cut. Each is wound the way rect() winds, clockwise:
+     in one path, two shapes wound opposite ways leave their overlap unfilled, a hairline at every block beside a slope. */
+  function slopePath(c, t, x, y, u, e) {
+    var right = t === 2 || t === 4, low = t < 4, kx = right ? x + u : x, ky = low ? y + u : y, sx = right ? e : -e, sy = low ? e : -e;
+    var px = right ? x : x + u, qy = low ? y : y + u;
+    if (right === low) { c.moveTo(kx, qy); c.lineTo(kx + sx, qy); c.lineTo(kx + sx, ky + sy); c.lineTo(px, ky + sy); c.lineTo(px, ky); }
+    else { c.moveTo(px, ky); c.lineTo(px, ky + sy); c.lineTo(kx + sx, ky + sy); c.lineTo(kx + sx, qy); c.lineTo(kx, qy); }
+    c.closePath();
+  }
+  /* The cell edges each grid value fills whole: 1 left, 2 right, 4 bottom, 8 top. An edge is outlined only where
+     the cell beyond it leaves it bare. */
+  var FACE = [0, 15, 6, 5, 10, 9];
+  function face(L, c, r, bit) { return c >= 0 && c < L.W && r >= 0 && r < 10 && (FACE[L.grid[c * 10 + r]] & bit) > 0; }
   function drawSaw(c, x, y, r, rot) {
     var n = r > 30 ? 12 : 9, i, a; if (r < 14) n = 8;
     c.beginPath();
@@ -411,17 +425,23 @@
       ctx.beginPath(); ctx.moveTo(pcx - U * 0.28, yTop); ctx.lineTo(pcx - U * 0.28, baseY); ctx.moveTo(pcx + U * 0.28, yTop); ctx.lineTo(pcx + U * 0.28, baseY); ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    // blocks
+    // blocks and slopes
+    var gv, fc;
     ctx.fillStyle = INK; ctx.beginPath();
-    for (c = Math.max(0, c0); c <= Math.min(L.W - 1, c1); c++) for (r = 0; r < 10; r++) if (L.grid[c * 10 + r]) ctx.rect(X(c) - 0.5, Y(r + 1) - 0.5, U + 1, U + 1);
+    for (c = Math.max(0, c0); c <= Math.min(L.W - 1, c1); c++) for (r = 0; r < 10; r++) {
+      gv = L.grid[c * 10 + r];
+      if (gv === 1) ctx.rect(X(c) - 0.5, Y(r + 1) - 0.5, U + 1, U + 1); else if (gv) slopePath(ctx, gv, X(c), Y(r + 1), U, 0.5);
+    }
     ctx.fill();
     ctx.strokeStyle = PAPER; ctx.lineWidth = Math.max(1.5, U * 0.075); ctx.lineCap = 'square'; ctx.beginPath();
-    for (c = Math.max(0, c0); c <= Math.min(L.W - 1, c1); c++) for (r = 0; r < 10; r++) if (L.grid[c * 10 + r]) {
-      var bx = X(c), by = Y(r + 1);
-      if (r < 9 && !SL.solid(L, c, r + 1)) { ctx.moveTo(bx, by); ctx.lineTo(bx + U, by); }
-      if (r > 0 && !SL.solid(L, c, r - 1)) { ctx.moveTo(bx, by + U); ctx.lineTo(bx + U, by + U); }
-      if (!SL.solid(L, c - 1, r)) { ctx.moveTo(bx, by); ctx.lineTo(bx, by + U); }
-      if (!SL.solid(L, c + 1, r)) { ctx.moveTo(bx + U, by); ctx.lineTo(bx + U, by + U); }
+    for (c = Math.max(0, c0); c <= Math.min(L.W - 1, c1); c++) for (r = 0; r < 10; r++) {
+      gv = L.grid[c * 10 + r]; if (!gv) continue;
+      var bx = X(c), by = Y(r + 1); fc = FACE[gv];
+      if (fc & 8 && r < 9 && !face(L, c, r + 1, 4)) { ctx.moveTo(bx, by); ctx.lineTo(bx + U, by); }
+      if (fc & 4 && r > 0 && !face(L, c, r - 1, 8)) { ctx.moveTo(bx, by + U); ctx.lineTo(bx + U, by + U); }
+      if (fc & 1 && !face(L, c - 1, r, 2)) { ctx.moveTo(bx, by); ctx.lineTo(bx, by + U); }
+      if (fc & 2 && !face(L, c + 1, r, 1)) { ctx.moveTo(bx + U, by); ctx.lineTo(bx + U, by + U); }
+      if (gv === 2 || gv === 5) { ctx.moveTo(bx, by + U); ctx.lineTo(bx + U, by); } else if (gv > 1) { ctx.moveTo(bx, by); ctx.lineTo(bx + U, by + U); }
     }
     ctx.stroke(); ctx.lineCap = 'butt';
     // spikes (batched)
@@ -552,6 +572,8 @@
       ['Violet', 'Hold to dash in a straight line.', orb('dash')]]);
     secn('Pads: fire on contact', [
       ['Yellow pad', 'Launches higher than a jump.', pad('yellow')], ['Pink pad', 'A low hop.', pad('pink')], ['Red pad', 'A huge launch.', pad('red')], ['Blue pad', 'Flips gravity.', pad('blue')]]);
+    secn('Terrain', [
+      ['Slope', 'Carries you up or down. Run off the top of a climb and you fly.', function (x, u) { x.beginPath(); slopePath(x, 2, -u * 0.8, -u * 0.8, u * 1.6, 0); x.fillStyle = INK; x.fill(); x.strokeStyle = PAPER; x.lineWidth = 3; x.lineJoin = 'round'; x.stroke(); }]]);
     secn('Hazards and pickups', [
       ['Spike', 'Light triangles end the run.', function (x, u) { x.beginPath(); spikePath(x, -u * 0.8, u * 0.7, u * 1.6, 1, false); x.fillStyle = PAPER; x.fill(); x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); }],
       ['Blade', 'Spinning discs end the run too.', function (x, u) { drawSaw(x, 0, 0, u, 0.3); }],
