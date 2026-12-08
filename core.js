@@ -145,7 +145,6 @@ var SL = (function () {
     else if (k === 'pad') { S.used[o.id] = 1; applyPad(S, p, o); }
     else if (k === 'portal') { S.used[o.id] = 1; applyPortal(L, S, p, o); }
   }
-  function solid(L, c, r) { return c >= 0 && c < L.W && r >= 0 && r < GH && L.grid[c * GH + r] === 1; }
   function cell(L, c, r) { return c >= 0 && c < L.W && r >= 0 && r < GH ? L.grid[c * GH + r] : 0; }
   // Where the cut of slope t in cell (c, r) meets a body spanning x0 to x1: its highest point under the body for a
   // standing slope, its lowest point over the body for a hanging one.
@@ -321,6 +320,6 @@ var SL = (function () {
 
   return { DT: DT, CEIL: CEIL, GH: GH, SPEEDS: SPEEDS, MODE_NAMES: MODE_NAMES, MODE_CH: MODE_CH, SPEED_CH: SPEED_CH,
     CUBE: CUBE, SHIP: SHIP, BALL: BALL, UFO: UFO, WAVE: WAVE, ROBOT: ROBOT, SPIDER: SPIDER, SWING: SWING,
-    buildLevel: buildLevel, newState: newState, cloneState: cloneState, step: step, solid: solid };
+    buildLevel: buildLevel, newState: newState, cloneState: cloneState, step: step };
 })();
 if (typeof module !== 'undefined') module.exports = SL; // @node-only

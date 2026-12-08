@@ -123,8 +123,7 @@ pace. Grounded feet follow a cut that drops away from them. A
 slope's square side is a wall, so running into it is a crash, and the
 wave crashes on touching a slope at all, as on a block. A slope is a
 grid cell, not an object: `L.grid` holds 1 for a block and 2 to 5 for
-`A`, `Z`, `a`, `z`, `SL.solid()` is true of a block alone, and slopes
-add no state field.
+`A`, `Z`, `a`, `z`, and slopes add no state field.
 
 Every gate but the warp entry `E` spans the whole corridor, so the game
 ignores the row its symbol sits on, and its badge draws at mid-height;
