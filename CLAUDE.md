@@ -143,7 +143,7 @@ cannot kill it. The zap stays instant (the owner's choice, 2026-12-08,
 #9): a hazard in the gap is something to zap past, never a wall the
 crawler must time its tap around. When that was decided, both crawler
 sections held hazards only on the floor and on the block above, the
-zap's two ends, so the choice changed no run.
+zap's two ends, so testing the path instead would have changed no run.
 
 A colour trigger `c` changes drawing alone: the background eases to its
 hue as the player nears its column, as it does at a section's start. It
