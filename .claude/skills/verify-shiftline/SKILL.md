@@ -89,7 +89,8 @@ problem the run printed for it:
   quote the line that stopped the run, such as `demos.js is STALE`,
   `smoke test failed:` or an `Error:`, ahead of the `MISSING` lines it
   caused. It is among the output's last lines, which the problem repeats,
-  bar `solve.js`'s `ERRORS`, higher up under its track's header.
+  bar `solve.js`'s `ERRORS`, higher up, just above its track's `==`
+  header.
 - **`FAILED`**: quote the line whole, with the lines that run on from
   it, as `smoke.js`'s page errors do. A clipped line loses the
   position, the cause or the error the reader needs.
