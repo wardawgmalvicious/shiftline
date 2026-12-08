@@ -9,9 +9,9 @@
 //   node check-lines.js             run npm test there and check its output
 //   node check-lines.js --log FILE  check a saved `npm test 2>&1` output instead
 // Exits 0 when every expected line is there and OK; 1 when one is missing,
-// failed, repeated or unexpected, or npm test exited non-zero; 2 when the
-// working directory is no Shiftline checkout, or a script's source no longer
-// has the shape derive() reads.
+// failed, repeated or unexpected, npm test exited non-zero, or levels.js would
+// not load; 2 when the working directory is no Shiftline checkout, the log
+// cannot be read, or a script's source no longer has the shape derive() reads.
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -23,6 +23,7 @@ const ROOT = process.cwd();
 const source = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
 class ShapeError extends Error {}
+class LoadError extends Error {}
 function need(ok, file, what) { if (!ok) throw new ShapeError(file + ': ' + what); }
 const unique = (list) => [...new Set(list)];
 
@@ -50,7 +51,14 @@ const CI_PREFIX = /^(?:[^\t]*\t[^\t]*\t)?\uFEFF?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?
 // The lines each script should print, read from the code.
 function derive() {
   for (const [file, text] of WORDING) need(source(file).includes(text), file, 'no longer contains ' + text);
-  const tracks = require(path.join(ROOT, 'levels.js')).map((def) => def.name);
+  // A levels.js that throws is the game's defect, and the one thing here that
+  // runs the game's code. The stack names the file and line, which a syntax
+  // error's message alone does not; this file's and Node's frames are dropped.
+  let levels;
+  try { levels = require(path.join(ROOT, 'levels.js')); } catch (e) {
+    throw new LoadError(String((e && e.stack) || e).split('\n').filter((l) => !/^\s+at .*\bnode:/.test(l) && !l.includes(__filename)).join('\n').trimEnd());
+  }
+  const tracks = levels.map((def) => def.name);
   need(tracks.length > 0 && tracks.every((name) => typeof name === 'string' && name), 'levels.js', 'exports no named tracks');
 
   // checkstate.js: one line per console.log('<name>: ' + (... 'FAIL ' ... : 'OK ' ...)).
@@ -110,9 +118,13 @@ function parse(text) {
   return seen;
 }
 
+// The last lines of npm test's output, where a script that stopped it says
+// why, without Node's stack frames and version footer.
+const ending = (text) => text.split(/\r?\n/).filter((l) => l.trim() && !/^\s+at |^Node\.js v/.test(l)).slice(-8);
+
 // Prints the table and the problems; returns whether everything is in order.
 // exit is npm test's exit code, or null when the output came from a log.
-function report(expected, seen, exit) {
+function report(expected, seen, exit, text) {
   const problems = [];
   let total = 0, good = 0;
   const rows = [['script', 'expected', 'OK', 'expected count read from']];
@@ -132,7 +144,8 @@ function report(expected, seen, exit) {
       else if (!expect.includes(e.label)) problems.push('UNEXPECTED ' + name + ', a line derive() does not expect:\n' + e.lines.join('\n'));
     }
   }
-  if (exit !== null && exit !== 0 && !problems.length) problems.push('npm test exited ' + exit + ' with every expected line OK: its output above says why');
+  // Ahead of the MISSING lines: whatever stopped the run caused them.
+  if (exit !== null && exit !== 0) problems.unshift(['npm test exited ' + exit + '. Quote the line that stopped it ahead of any MISSING line it caused. Its output ends:', ...ending(text)].join('\n'));
 
   const width = rows[0].map((_, i) => Math.max(...rows.map((r) => r[i].length)));
   console.log('tracks in levels.js: ' + expected.tracks.length + ' (' + expected.tracks.join(', ') + ')');
@@ -152,6 +165,10 @@ function main() {
   if (absent.length) { console.error(ROOT + ' is not the root of a Shiftline checkout: it has no ' + absent.join(', ') + '. Run this from that root.'); return 2; }
   let expected;
   try { expected = derive(); } catch (e) {
+    if (e instanceof LoadError) {
+      console.error('levels.js would not load, a defect in the game and not in this checker, so nothing ran:\n' + e.message);
+      return 1;
+    }
     if (!(e instanceof ShapeError)) throw e;
     console.error('cannot read the expected lines: ' + e.message);
     console.error('That script changed shape, and nothing ran: derive() and WORDING in ' + __filename + ' no longer match it.');
@@ -170,7 +187,7 @@ function main() {
     process.stdout.write(text.endsWith('\n') || !text ? text : text + '\n');
   }
   console.log('== verify-shiftline: ' + (fromLog ? 'the log ' + args[1] + ', against ' : 'npm test in ') + ROOT);
-  return report(expected, parse(text), exit) ? 0 : 1;
+  return report(expected, parse(text), exit, text) ? 0 : 1;
 }
 
 // Exit 1 is for a finding alone: anything thrown means nothing was checked.

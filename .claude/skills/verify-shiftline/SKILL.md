@@ -10,11 +10,12 @@ when_to_use: "Use before a commit or a landing, after any change to core.js, lev
 
 # Verify Shiftline: count the lines `npm test` prints
 
-`npm test` exits non-zero only when a line it printed says `FAIL`: each
-script sets its exit code from its own lines, and none counts them. A
-check that stops printing, a loop that skips a track or a return ahead
-of a line, leaves `npm test` at exit 0. The script here runs `npm test`
-and holds its output against the lines the code says it should print.
+`npm test` exits non-zero only on a failure some script reported, such as
+a `FAIL` line, a stale `demos.js`, a missing browser or a crash, and no
+script counts the lines it should print. A check that stops printing, a
+loop that skips a track or a return ahead of a line, leaves `npm test` at
+exit 0. The script here runs `npm test` and holds its output against the
+lines the code says it should print.
 
 ## 1. Run it
 
@@ -35,16 +36,22 @@ writes: `index.html` and `dist/`.
   changed.
 - **Exit 0**: every expected line is there and says `OK` or `DONE`, and
   `npm test` exited 0. **Exit 1**: a line is missing, failed, repeated
-  or unexpected, or `npm test` exited non-zero. **Exit 2**: nothing
+  or unexpected, `npm test` exited non-zero, or `levels.js` would not
+  load, which the script names; nothing ran then. **Exit 2**: nothing
   was checked, because the working directory is no Shiftline checkout,
   the log could not be read, or a script's source changed shape; step
   4 covers the last.
-- **`demos.js is STALE`** after a change to `core.js` or `levels.js` is
-  invariant 3 of `CLAUDE.md` doing its work: run `npm run demos`, then
-  this again.
+- **`demos.js is STALE`** is invariant 3 of `CLAUDE.md` doing its work.
+  Where this session made the `core.js` or `levels.js` change behind it,
+  run `npm run demos`, commit `demos.js` with that change, and run this
+  again. Otherwise name `npm run demos` as the fix and change nothing: a
+  regenerated `demos.js` that is not committed passes here while the
+  committed one still fails CI.
 - `--log <file>` checks a saved `npm test 2>&1` output, a CI log say,
-  in place of a run. A log holds no exit code, and the `RESULT:` line
-  says so.
+  in place of a run. The expected lines still come from the working
+  directory, so run it on a checkout of the commit the log ran on, or a
+  check added or removed since reads as `MISSING` or `UNEXPECTED`. A log
+  holds no exit code, and the `RESULT:` line says so.
 
 ## 2. Where the expected lines come from
 
@@ -78,6 +85,11 @@ Give the `RESULT:` line, then every script's count against its expected
 one as two numbers, a passing script's too, and under a script every
 problem the run printed for it:
 
+- **`npm test exited`**, the first problem whenever the exit is not 0:
+  quote the line that stopped the run, such as `demos.js is STALE`,
+  `smoke test failed:` or an `Error:`, ahead of the `MISSING` lines it
+  caused. It is among the output's last lines, which the problem repeats,
+  bar `solve.js`'s `ERRORS`, higher up under its track's header.
 - **`FAILED`**: quote the line whole, with the lines that run on from
   it, as `smoke.js`'s page errors do. A clipped line loses the
   position, the cause or the error the reader needs.
