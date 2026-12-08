@@ -215,7 +215,8 @@ var SL = (function () {
     if (!p.dash) switch (p.mode) {
       case CUBE: jv = JV * (p.mini ? 0.8 : 1); if (p.ground && hold && jv - G_CUBE * DT > climb) { p.vy = g * jv; p.ground = false; p.buf = false; ev(S, 'jump', pi); } break;
       case ROBOT: jv = 12.4 * (p.mini ? 0.85 : 1); if (p.ground && hold && jv - G_CUBE * DT > climb) { p.vy = g * jv; p.rt = 0.2; p.ground = false; p.buf = false; ev(S, 'jump', pi); } break;
-      case BALL: if (p.ground && p.buf) { p.g = g = -g; p.vy = -g * 5; p.ground = false; p.buf = false; ev(S, 'flip', pi); } break;
+      // A wheel flipped on a climb leaves at the climb's pace: at its own 5 the slope would overtake and crush it.
+      case BALL: if (p.ground && p.buf) { p.g = g = -g; p.vy = -g * Math.max(5, climb); p.ground = false; p.buf = false; ev(S, 'flip', pi); } break;
       case UFO: if (p.buf) { p.vy = g * (p.mini ? 10 : 12.5); p.buf = false; p.ground = false; ev(S, 'jump', pi); } break;
       case SPIDER: if (p.ground && p.buf) { spiderTP(L, S, p, half); g = p.g; p.buf = false; } break;
       case SWING: if (p.buf) { p.g = g = -g; p.vy *= 0.45; p.buf = false; ev(S, 'flip', pi); } break;

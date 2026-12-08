@@ -118,7 +118,8 @@ climbs or drops, so a player run off the top of a climb keeps that pace
 and flies, higher at a faster speed gate; a jump from a slope is the
 plain jump, so a cube or mech whose jump is no faster than the climb
 under it makes none and rides on to the top (the owner's choice,
-2026-12-07). Grounded feet follow a cut that drops away from them. A
+2026-12-07), and a wheel flipped on a climb leaves at the climb's
+pace. Grounded feet follow a cut that drops away from them. A
 slope's square side is a wall, so running into it is a crash, and the
 wave crashes on touching a slope at all, as on a block. A slope is a
 grid cell, not an object: `L.grid` holds 1 for a block and 2 to 5 for
