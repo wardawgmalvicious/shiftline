@@ -1,0 +1,158 @@
+# Listing Shiftline on Google Play
+
+What to paste, upload and answer in Play Console, in the order it asks.
+Nothing here has been run against a real Play account yet: the steps and
+rules come from Google's help pages, read 2026-12-22 and linked where
+used. The owner's choices are from the same day (#33): the app keeps its
+ID, `io.github.wardawgmalvicious.shiftline`, Play gets the sideload key,
+and the account is a new personal one.
+
+## Before the first upload
+
+1. **Make the account**: a
+   [personal one](https://support.google.com/googleplay/android-developer/answer/13628312),
+   US$25 once. **Google Play shows your legal name, your country and a
+   developer email address to everyone**, so give it an address you are
+   willing to publish. The developer name can differ from your own.
+2. **Prove you have a phone**, Android 10 or later, by the
+   [Play Console app](https://support.google.com/googleplay/android-developer/answer/14316361).
+3. **Make the upload key**, once. It signs what you send to Google, and
+   Google can reset it if you lose it:
+
+   ```powershell
+   npm run aab:key
+   ```
+
+4. **Put the privacy policy online**: a push to `main` deploys it. Open
+   [the page](https://wardawgmalvicious.github.io/shiftline/privacy.html)
+   and check that it loads.
+5. **Build from `main` with nothing uncommitted**, since the build number
+   is the commit count and Play refuses one it has seen:
+
+   ```powershell
+   npm run aab
+   ```
+
+   ```powershell
+   npm run store
+   ```
+
+   The first makes `android/out/shiftline.aab`, the second the images in
+   `android/out/store/`.
+
+## Create the app
+
+| Field | Answer |
+| --- | --- |
+| App name | `Shiftline` |
+| Package name | `io.github.wardawgmalvicious.shiftline`, which Play never lets you change |
+| App or game | Game |
+| Free or paid | Free |
+| Category | Arcade |
+
+## Give Play the sideload key, before anyone installs
+
+A phone updates an app only from the same key, so a copy installed from
+Play before this step can never take a later update.
+
+1. In **Test and release > Testing > Internal testing**, make a release
+   and upload `shiftline.aab`. Invite nobody yet.
+2. On the **Play app signing** page, choose **Change key**, then to
+   provide a copy of your own key, and follow the page's steps. It gives
+   you Google's PEPK tool, which encrypts the key for the upload. The key
+   is `~/.shiftline/release.p12`, its alias `shiftline`.
+   [Google allows this](https://support.google.com/googleplay/android-developer/answer/9842756)
+   only until the first open test or production release.
+3. **Try it on one phone first**, on Android 17 if you can, since Google
+   may sign the app for those with a newer kind of key as well. With the
+   sideloaded app on it (`README.md`, "Android app") and some of a track
+   cleared, install from the internal test's link, from a bundle built
+   after that APK. The app should update and keep the progress. Google's
+   page does not promise this, so if the phone refuses, stop and find out
+   why before you invite anyone.
+
+## Store listing
+
+**Short description** (80 characters at most):
+
+```text
+One button, eight forms, four tracks. A musical auto-runner that plays offline.
+```
+
+**Full description** (4,000 at most):
+
+```text
+Shiftline is a one-button auto-runner. Tap or hold anywhere to jump, fly, flip and zap through four tracks set to their own synthesized music.
+
+The gates change what you are, so the same tap never means the same thing for long. A cube jumps. A rocket climbs while you hold. A wheel rolls onto the ceiling, a wave dives, a crawler zaps straight across the gap. Other gates change your speed, your size and which way is down, mirror the track, or add an upside-down twin that copies every tap.
+
+FOUR TRACKS
+First Light, Overclock, Kaleidoscope and Undertow, from easy to expert. Each has three coins hidden off the safe line.
+
+LEARN A TRACK
+Practice mode drops checkpoints as you go, and lets you place your own. Or watch a full clear, every coin included, to see how it is done.
+
+YOUR PHONE, NOT OURS
+No ads, no purchases and no account. The game asks for no permissions and plays with the network off. Your progress stays on your phone.
+
+Made for playing in landscape.
+```
+
+**Images**, from `android/out/store/`, at the
+[sizes Play asks for](https://support.google.com/googleplay/android-developer/answer/9866151):
+
+| Slot | File |
+| --- | --- |
+| App icon | `icon-512.png` |
+| Feature graphic | `feature-1024x500.png` |
+| Phone screenshots | `screenshot-1-rocket.png` to `screenshot-8-dash.png`, in order |
+
+## App content
+
+| Question | Answer |
+| --- | --- |
+| Privacy policy | `https://wardawgmalvicious.github.io/shiftline/privacy.html` |
+| Ads | No |
+| Sign-in details | None needed: every part of the app is open |
+| Target age | 13 to 15, 16 to 17, and 18 and over |
+| Data safety: collects or shares user data | No |
+
+- **A target age under 13 brings in Google's
+  [Families policy](https://support.google.com/googleplay/android-developer/answer/9867159)**,
+  so the table leaves those ages out. Anyone can still install the game.
+- **The saves are not "collected" data**: Google
+  [does not count](https://support.google.com/googleplay/android-developer/answer/10787469)
+  what an app keeps on the phone.
+- **Content rating** is a questionnaire. Answer it from the game: abstract
+  shapes, no people, blood, gambling, chat, purchases or shared location.
+  A crash bursts the player's shape into squares.
+- **The policy also has to be inside the app**. It is at the foot of the
+  Field guide, put there by `android/build.js` from `web/privacy.html`,
+  so change the wording only in that file.
+
+## The closed test
+
+[A new personal account](https://support.google.com/googleplay/android-developer/answer/14151465)
+must have **12 testers opted in for 14 days in a row** before it can ask
+for production.
+
+- **Find more than 12.** Someone who leaves before the 14 days are up
+  does not count, and rejoining starts their count again.
+- **Each needs a phone on Android 13 or later**, the oldest the app
+  installs on, and a Google account.
+- **A tester in the internal test must leave it first**, or Play will not
+  offer them the closed one.
+- **Write down what they say**: the production form asks how you found
+  testers, how they played and what they reported.
+
+Under **Test and release > Testing > Closed testing**, make a release from
+the same bundle, add the testers by email list or Google Group, and send
+them the opt-in link. After the 14 days, **Apply for production** appears
+on the dashboard. Google says its review usually takes seven days or
+less.
+
+## Each update
+
+Push to `main`, then run `npm run aab` and upload the new bundle. Run
+`npm run store` too if the game looks different, and read
+`web/privacy.html` again if what the app saves or sends has changed.

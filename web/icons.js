@@ -24,11 +24,12 @@ function colourAt(x, y) {
   return c;
 }
 
-// RGB rows, each led by PNG's filter byte 0. A maskable icon shrinks the
-// art to 80%, inside the circle Android's masks keep.
-function pixels(size, maskable) {
-  const k = maskable ? 0.8 : 1, row = 1 + size * 3, out = Buffer.alloc(row * size);
+// RGB rows, or opaque RGBA, each led by PNG's filter byte 0. A maskable icon
+// shrinks the art to 80%, inside the circle Android's masks keep.
+function pixels(size, maskable, alpha) {
+  const k = maskable ? 0.8 : 1, bytes = alpha ? 4 : 3, row = 1 + size * bytes, out = Buffer.alloc(row * size, 255);
   for (let py = 0; py < size; py++) {
+    out[py * row] = 0;
     for (let px = 0; px < size; px++) {
       let r = 0, g = 0, b = 0;
       for (let sy = 0; sy < SS; sy++) {
@@ -37,7 +38,7 @@ function pixels(size, maskable) {
           r += c[0]; g += c[1]; b += c[2];
         }
       }
-      const at = py * row + 1 + px * 3, n = SS * SS;
+      const at = py * row + 1 + px * bytes, n = SS * SS;
       out[at] = Math.round(r / n); out[at + 1] = Math.round(g / n); out[at + 2] = Math.round(b / n);
     }
   }
@@ -64,16 +65,16 @@ function chunk(type, data) {
   return Buffer.concat([head, data, tail]);
 }
 
-function png(size, maskable) {
+function png(size, maskable, alpha) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);
   ihdr.writeUInt32BE(size, 4);
   ihdr[8] = 8;  // bit depth
-  ihdr[9] = 2;  // colour type: RGB
+  ihdr[9] = alpha ? 6 : 2;  // colour type: RGBA or RGB
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', ihdr),
-    chunk('IDAT', zlib.deflateSync(pixels(size, maskable), { level: 9 })),
+    chunk('IDAT', zlib.deflateSync(pixels(size, maskable, alpha), { level: 9 })),
     chunk('IEND', Buffer.alloc(0)),
   ]);
 }

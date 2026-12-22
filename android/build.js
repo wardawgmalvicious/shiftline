@@ -1,13 +1,16 @@
 'use strict';
-// Builds the Android app, android/out/shiftline.apk: the page build.js makes,
-// in a WebView (MainActivity.java). It runs the JDK's and the Android SDK's own
-// tools, so there is no Gradle and nothing to npm install.
-//   node android/build.js             builds and signs; asks for the key's password
-//   node android/build.js --new-key   makes the signing key, once
-// JAVA_HOME names the JDK, else ~/Android/jdk-17; ANDROID_HOME names the SDK,
-// else ~/Android/Sdk. SHIFTLINE_KEYSTORE names the signing key, else
-// ~/.shiftline/release.p12. SHIFTLINE_KEYSTORE_PASS, when set, gives its
-// password in place of the prompt. The key lives outside the repo, which is public.
+// Builds the Android app: the page build.js makes, in a WebView
+// (MainActivity.java). It runs the JDK's and the Android SDK's own tools, and
+// bundletool for a bundle, so there is no Gradle and nothing to npm install.
+//   node android/build.js                      android/out/shiftline.apk, to sideload
+//   node android/build.js --bundle             android/out/shiftline.aab, to upload to Google Play
+//   node android/build.js --new-key            makes the app's signing key, once
+//   node android/build.js --new-key --bundle   makes the upload key, once
+// Each build asks for its key's password. JAVA_HOME names the JDK, else
+// ~/Android/jdk-17; ANDROID_HOME names the SDK, else ~/Android/Sdk; BUNDLETOOL
+// names bundletool's jar, else the one in ~/Android/bundletool. KEYS names the
+// variables that name a key's file and give its password in place of the
+// prompt. The keys live outside the repo, which is public.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -20,16 +23,26 @@ const PLATFORM = 'android-36', BUILD_TOOLS = '36.0.0';
 // 33, Android 13, is the first with OnBackInvokedDispatcher, so one path
 // handles Back on every version the app installs on.
 const MIN_SDK = '33', TARGET_SDK = '36';
-const ALIAS = 'shiftline', PASS_ENV = 'SHIFTLINE_KEYSTORE_PASS';
+const BUNDLETOOL_VERSION = '1.18.3';
+const ALIAS = 'shiftline';
 
 const EXE = process.platform === 'win32' ? '.exe' : '';
-const OUT = path.join(__dirname, 'out');
-const APK = path.join(OUT, 'shiftline.apk');
+// A build clears WORK alone, so one that fails, or makes the other file, leaves
+// the last signed app where it was.
+const OUT = path.join(__dirname, 'out'), WORK = path.join(OUT, 'work');
+const APK = path.join(OUT, 'shiftline.apk'), AAB = path.join(OUT, 'shiftline.aab');
+// The app's own key signs what a phone installs. The upload key only proves to
+// Google Play who sent a bundle, so Play can reset it if it is lost.
 // Absolute, since the tools run from other folders than this script does.
-const KEYSTORE = path.resolve(process.env.SHIFTLINE_KEYSTORE || path.join(os.homedir(), '.shiftline', 'release.p12'));
+const keystore = (env, file) => path.resolve(process.env[env] || path.join(os.homedir(), '.shiftline', file));
+const KEYS = {
+  app: { file: keystore('SHIFTLINE_KEYSTORE', 'release.p12'), pass: 'SHIFTLINE_KEYSTORE_PASS', make: 'npm run apk:key' },
+  upload: { file: keystore('SHIFTLINE_UPLOAD_KEYSTORE', 'upload.p12'), pass: 'SHIFTLINE_UPLOAD_KEYSTORE_PASS', make: 'npm run aab:key' },
+};
 const JDK = process.env.JAVA_HOME || path.join(os.homedir(), 'Android', 'jdk-17');
 const SDK = process.env.ANDROID_HOME || path.join(os.homedir(), 'Android', 'Sdk');
 const ANDROID_JAR = path.join(SDK, 'platforms', PLATFORM, 'android.jar');
+const BUNDLETOOL = path.resolve(process.env.BUNDLETOOL || path.join(os.homedir(), 'Android', 'bundletool', 'bundletool-all-' + BUNDLETOOL_VERSION + '.jar'));
 
 const jdk = (name) => path.join(JDK, 'bin', name + EXE);
 const tool = (...parts) => path.join(SDK, 'build-tools', BUILD_TOOLS, ...parts);
@@ -39,8 +52,8 @@ function need(files, what) {
   if (missing.length) throw new Error('missing ' + what + ' (README.md, "Android app"): ' + missing.join(', '));
 }
 
-// The terminal is the tools' own, so keytool and apksigner can ask it for the
-// password and no command line or file ever holds one.
+// The terminal is the tools' own, so keytool, apksigner and jarsigner can ask it
+// for the password and no command line or file ever holds one.
 function run(exe, args, cwd) {
   execFileSync(exe, args, { stdio: 'inherit', cwd: cwd || __dirname });
 }
@@ -104,10 +117,13 @@ async function androidPage() {
   return page;
 }
 
-async function buildApk() {
-  need([jdk('java'), jdk('javac')], 'a JDK');
-  need([ANDROID_JAR, tool('aapt' + EXE), tool('aapt2' + EXE), tool('zipalign' + EXE), tool('lib', 'd8.jar'), tool('lib', 'apksigner.jar')], 'the Android SDK');
-  if (!fs.existsSync(KEYSTORE)) throw new Error('no signing key at ' + KEYSTORE + '. Make one, once: npm run apk:key');
+// The app compiled into WORK and not yet signed: classes.dex, and an APK without
+// it, for a bundle in the protobuf form bundletool takes.
+async function compileApp(bundle, key) {
+  need([jdk('java'), jdk('javac')].concat(bundle ? [jdk('jar'), jdk('jarsigner')] : []), 'a JDK');
+  need([ANDROID_JAR, tool('aapt2' + EXE), tool('lib', 'd8.jar')].concat(bundle ? [] : [tool('aapt' + EXE), tool('zipalign' + EXE), tool('lib', 'apksigner.jar')]), 'the Android SDK');
+  if (bundle) need([BUNDLETOOL], 'bundletool');
+  if (!fs.existsSync(key.file)) throw new Error('no signing key at ' + key.file + '. Make one, once: ' + key.make);
 
   // Android refuses an update whose versionCode is lower than the installed
   // one's, and the commit count only rises along main.
@@ -116,43 +132,80 @@ async function buildApk() {
 
   // The page needs the network for its fonts: fail before clearing the last build.
   const page = await androidPage();
-  fs.rmSync(OUT, { recursive: true, force: true });
-  const res = path.join(OUT, 'res'), assets = path.join(OUT, 'assets'), gen = path.join(OUT, 'gen'), classes = path.join(OUT, 'classes');
+  fs.rmSync(WORK, { recursive: true, force: true });
+  const res = path.join(WORK, 'res'), assets = path.join(WORK, 'assets'), gen = path.join(WORK, 'gen'), classes = path.join(WORK, 'classes');
   fs.cpSync(path.join(__dirname, 'res'), res, { recursive: true });
   [assets, gen, classes, path.join(res, 'drawable-nodpi')].forEach((dir) => fs.mkdirSync(dir, { recursive: true }));
   fs.writeFileSync(path.join(res, 'drawable-nodpi', 'icon_art.png'), png(512, true));
   fs.writeFileSync(path.join(assets, 'index.html'), page);
 
-  const resZip = path.join(OUT, 'res.zip'), unaligned = path.join(OUT, 'unaligned.apk'), aligned = path.join(OUT, 'aligned.apk');
+  const resZip = path.join(WORK, 'res.zip'), linked = path.join(WORK, 'linked.apk');
   run(tool('aapt2' + EXE), ['compile', '--dir', res, '-o', resZip]);
-  run(tool('aapt2' + EXE), ['link', '-o', unaligned, '-I', ANDROID_JAR, '--manifest', path.join(__dirname, 'AndroidManifest.xml'), '-A', assets, '--java', gen,
+  run(tool('aapt2' + EXE), ['link', ...(bundle ? ['--proto-format'] : []), '-o', linked, '-I', ANDROID_JAR,
+    '--manifest', path.join(__dirname, 'AndroidManifest.xml'), '-A', assets, '--java', gen,
     '--min-sdk-version', MIN_SDK, '--target-sdk-version', TARGET_SDK, '--version-code', versionCode, '--version-name', versionName, resZip]);
   const pkg = path.join('io', 'github', 'wardawgmalvicious', 'shiftline');
   run(jdk('javac'), ['-Xlint:all', '-Werror', '--release', '11', '-encoding', 'UTF-8', '-classpath', ANDROID_JAR, '-d', classes,
     path.join(__dirname, 'MainActivity.java'), path.join(gen, pkg, 'R.java')]);
   const compiled = fs.readdirSync(path.join(classes, pkg)).map((f) => path.join(classes, pkg, f));
-  run(jdk('java'), ['-cp', tool('lib', 'd8.jar'), 'com.android.tools.r8.D8', '--release', '--lib', ANDROID_JAR, '--min-api', MIN_SDK, '--output', OUT, ...compiled]);
-  run(tool('aapt' + EXE), ['add', unaligned, 'classes.dex'], OUT);
-  run(tool('zipalign' + EXE), ['-f', '4', unaligned, aligned]);
+  run(jdk('java'), ['-cp', tool('lib', 'd8.jar'), 'com.android.tools.r8.D8', '--release', '--lib', ANDROID_JAR, '--min-api', MIN_SDK, '--output', WORK, ...compiled]);
+  return { linked, version: versionName + ' (' + versionCode + ')' };
+}
 
-  const pass = process.env[PASS_ENV] ? ['--ks-pass', 'env:' + PASS_ENV] : [];
-  run(jdk('java'), ['-jar', tool('lib', 'apksigner.jar'), 'sign', '--ks', KEYSTORE, '--ks-key-alias', ALIAS, ...pass, '--out', APK, aligned]);
+function built(file, version) {
+  console.log('built ' + file + ', ' + fs.statSync(file).size + ' bytes, version ' + version);
+}
+
+async function buildApk() {
+  const key = KEYS.app, { linked, version } = await compileApp(false, key), aligned = path.join(WORK, 'aligned.apk');
+  run(tool('aapt' + EXE), ['add', linked, 'classes.dex'], WORK);
+  run(tool('zipalign' + EXE), ['-f', '4', linked, aligned]);
+
+  const pass = process.env[key.pass] ? ['--ks-pass', 'env:' + key.pass] : [];
+  run(jdk('java'), ['-jar', tool('lib', 'apksigner.jar'), 'sign', '--ks', key.file, '--ks-key-alias', ALIAS, ...pass, '--out', APK, aligned]);
   run(jdk('java'), ['-jar', tool('lib', 'apksigner.jar'), 'verify', '--min-sdk-version', MIN_SDK, APK]);
-  console.log('built ' + APK + ', ' + fs.statSync(APK).size + ' bytes, version ' + versionName + ' (' + versionCode + ')');
+  built(APK, version);
 }
 
-function newKey() {
+// Google Play takes a new app only as a bundle, from which it makes and signs
+// the APKs phones install.
+async function buildBundle() {
+  const key = KEYS.upload, { linked, version } = await compileApp(true, key);
+  const base = path.join(WORK, 'base'), zip = path.join(WORK, 'base.zip'), unsigned = path.join(WORK, 'unsigned.aab');
+  fs.mkdirSync(base);
+  run(jdk('jar'), ['--extract', '--file', linked], base);
+  // A bundle's module keeps its manifest and code in folders of their own.
+  for (const [dir, name, at] of [['manifest', 'AndroidManifest.xml', base], ['dex', 'classes.dex', WORK]]) {
+    fs.mkdirSync(path.join(base, dir));
+    fs.renameSync(path.join(at, name), path.join(base, dir, name));
+  }
+  run(jdk('jar'), ['--create', '--no-manifest', '--file', zip, '-C', base, '.']);
+  run(jdk('java'), ['-jar', BUNDLETOOL, 'build-bundle', '--modules=' + zip, '--output=' + unsigned]);
+
+  // apksigner cannot sign a bundle.
+  const pass = process.env[key.pass] ? ['-storepass:env', key.pass] : [];
+  run(jdk('jarsigner'), ['-keystore', key.file, ...pass, '-sigalg', 'SHA256withRSA', '-digestalg', 'SHA-256', '-signedjar', AAB, unsigned, ALIAS]);
+  run(jdk('java'), ['-jar', BUNDLETOOL, 'validate', '--bundle=' + AAB]);
+  built(AAB, version);
+}
+
+function newKey(key) {
   need([jdk('keytool')], 'a JDK');
-  if (fs.existsSync(KEYSTORE)) throw new Error('a key is already at ' + KEYSTORE + ': an app signed with a new one cannot update an app signed with it');
-  fs.mkdirSync(path.dirname(KEYSTORE), { recursive: true });
-  const pass = process.env[PASS_ENV] ? ['-storepass:env', PASS_ENV] : [];
-  run(jdk('keytool'), ['-genkeypair', '-storetype', 'PKCS12', '-keystore', KEYSTORE, '-alias', ALIAS,
+  if (fs.existsSync(key.file)) throw new Error('a key is already at ' + key.file + ': ' + (key === KEYS.app ? 'an app signed with a new one cannot update an app signed with it' : 'Google Play refuses a bundle signed with a new one until you reset the upload key there'));
+  fs.mkdirSync(path.dirname(key.file), { recursive: true });
+  const pass = process.env[key.pass] ? ['-storepass:env', key.pass] : [];
+  run(jdk('keytool'), ['-genkeypair', '-storetype', 'PKCS12', '-keystore', key.file, '-alias', ALIAS,
     '-keyalg', 'RSA', '-keysize', '4096', '-validity', '10950', '-dname', 'CN=Shiftline', ...pass]);
-  console.log('made ' + KEYSTORE + '. Back it up with its password: without both, no later build can update an installed app.');
+  console.log('made ' + key.file + '. ' + (key === KEYS.app ? 'Back it up with its password: without both, no later build can update an installed app.' : 'Keep its password: each upload to Google Play needs both.'));
 }
 
-const arg = process.argv[2];
-Promise.resolve().then(() => {
-  if (arg && arg !== '--new-key') throw new Error('unknown argument ' + arg + '; the only one is --new-key');
-  return arg ? newKey() : buildApk();
-}).catch((e) => { console.error('android build failed: ' + e.message); process.exitCode = 1; });
+async function main(args) {
+  const bundle = args.includes('--bundle'), unknown = args.filter((a) => a !== '--new-key' && a !== '--bundle');
+  if (unknown.length) throw new Error('unknown argument ' + unknown[0] + '; it takes --bundle and --new-key');
+  if (args.includes('--new-key')) newKey(bundle ? KEYS.upload : KEYS.app);
+  else await (bundle ? buildBundle() : buildApk());
+}
+
+if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error('android build failed: ' + e.message); process.exitCode = 1; });
+
+module.exports = { androidPage, OUT };

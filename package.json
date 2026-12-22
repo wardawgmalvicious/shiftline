@@ -15,6 +15,9 @@
     "fields": "node checkstate.js",
     "apk": "node android/build.js",
     "apk:key": "node android/build.js --new-key",
+    "aab": "node android/build.js --bundle",
+    "aab:key": "node android/build.js --new-key --bundle",
+    "store": "node android/store.js",
     "test": "node checkstate.js && node solve.js && node mkdemo.js --check && node build.js && node smoke.js"
   }
 }

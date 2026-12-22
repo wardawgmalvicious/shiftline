@@ -164,6 +164,25 @@ options, plug it in unlocked, and allow this computer when it asks:
 & "$HOME\Android\Sdk\platform-tools\adb.exe" install -r android\out\shiftline.apk
 ```
 
+`npm run aab` builds the same app as `android/out/shiftline.aab`, the
+app bundle Google Play takes in place of an APK, and `npm run store`
+draws the listing's images into `android/out/store/`.
+[android/listing.md](android/listing.md) holds the listing's text and the
+steps in Play Console. The bundle needs two more things, once per
+machine:
+
+- **bundletool**, Google's own: `bundletool-all-1.18.3.jar` from
+  [its releases](https://github.com/google/bundletool/releases/tag/1.18.3),
+  in `~/Android/bundletool/`, or where `BUNDLETOOL` says.
+- **An upload key**, apart from the signing key, which `npm run aab:key`
+  makes at `~/.shiftline/upload.p12`, or where
+  `SHIFTLINE_UPLOAD_KEYSTORE` says.
+
+Google's docs say the SDK's own `aapt2` cannot make a bundle. The one in
+`build-tools/36.0.0` can: on 2026-12-22 bundletool accepted the bundle,
+and the APK it made from it had the same page, code and icon as
+`npm run apk`'s. No bundle has been uploaded to Google Play yet.
+
 Checked on 2026-12-22 without a phone: the APK's signature and
 alignment, and its page played with the network off in a desktop
 headless browser, fonts, all four demos and the Back button's handler
@@ -186,8 +205,11 @@ answers Back.
 | `web/manifest.webmanifest` | The web app's manifest: name, icons, full screen, landscape. |
 | `web/sw.js` | The web app's service worker: caches the page, its icons and its fonts, so it starts offline. |
 | `web/icons.js` | Draws the web app's PNG icons, the cube form above a floor line. |
-| `android/build.js` | Builds and signs the Android app (`npm run apk`), and makes its signing key (`npm run apk:key`). |
+| `web/privacy.html` | The privacy policy, a page of the web app; `android/build.js` puts its text in the Android app too. |
+| `android/build.js` | Builds and signs the Android app, as an APK (`npm run apk`) or a bundle for Google Play (`npm run aab`), and makes the key for each (`npm run apk:key`, `npm run aab:key`). |
 | `android/MainActivity.java` | The Android app's one screen, a WebView. Its manifest and resources sit beside it. |
+| `android/store.js` | Draws the Google Play listing's icon, feature graphic and screenshots from the game itself (`npm run store`). |
+| `android/listing.md` | The Google Play listing's text, its form answers and the steps to publish. |
 | `checkstate.js` | Checks that every state and player field is copied or reset by `cloneState()` and given to the twin, and keyed by the solver unless its `NOT_KEYED` list excuses it (`npm run fields`). |
 | `solver.js` | Input search shared by `solve.js` and `mkdemo.js`. |
 | `solve.js` | Level verifier (`npm run verify`). |

@@ -403,4 +403,6 @@ async function main() {
   }
 }
 
-main().then((ok) => { process.exitCode = ok ? 0 : 1; }, (e) => { console.error('smoke test failed: ' + e.message); process.exitCode = 1; });
+if (require.main === module) main().then((ok) => { process.exitCode = ok ? 0 : 1; }, (e) => { console.error('smoke test failed: ' + e.message); process.exitCode = 1; });
+
+module.exports = { candidates };  // android/store.js takes its pictures in the same browser
