@@ -51,15 +51,18 @@ public class MainActivity extends Activity {
   }
 
   // Hides the page, which pauses a run through its visibilitychange handler.
+  // Its timers would still run, and one of them plays the music.
   @Override
   protected void onPause() {
     web.onPause();
+    web.pauseTimers();
     super.onPause();
   }
 
   @Override
   protected void onResume() {
     super.onResume();
+    web.resumeTimers();
     web.onResume();
   }
 
