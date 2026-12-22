@@ -11,8 +11,10 @@
   var LV = SL_LEVELS.map(SL.buildLevel);
   var DEMOS = SL_DEMOS.map(function (d) { var t = 0; return d.map(function (g) { t += g * 8; return t; }); });
   var KEY = 'shiftline.v1';
-  var store = { best: [0, 0, 0], coins: [0, 0, 0], prac: [0, 0, 0], muted: false, colour: 'Sun' };
+  var store = { best: [], coins: [], prac: [], muted: false, colour: 'Sun' };
   try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw && raw.best) store = raw; } catch (e) {}
+  /* One entry per track: a save made before a track was added is shorter, so fill it out with zeros. */
+  ['best', 'coins', 'prac'].forEach(function (k) { var a = Array.isArray(store[k]) ? store[k] : (store[k] = []); while (a.length < LV.length) a.push(0); });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
   /* The player's colours: a name, a body and an accent, which every form and the trail are drawn from.
      skin holds the pair in use, the player's then the twin's: the twin wears Mint, or Sun beside a Mint player. */
