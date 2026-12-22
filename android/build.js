@@ -64,6 +64,10 @@ window.androidBack = function () {
   ['keydown', 'keyup'].forEach(function (type) { window.dispatchEvent(new KeyboardEvent(type, { code: 'Escape', key: 'Escape' })); });
   return true;
 };
+// The page pauses only a played run when hidden: end a demo too, or its music plays on.
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden && !document.getElementById('demorow').classList.contains('hidden')) window.androidBack();
+});
 </script>
 `;
 
