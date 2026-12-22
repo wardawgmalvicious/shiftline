@@ -50,6 +50,15 @@ function candidates() {
   return out.filter(Boolean);
 }
 
+function findBrowser() {
+  const isFile = (p) => { const st = fs.statSync(p, { throwIfNoEntry: false }); return !!st && st.isFile(); };
+  const named = process.env.SHIFTLINE_BROWSER;
+  if (named && !isFile(named)) throw new Error('SHIFTLINE_BROWSER names no file: ' + named);
+  const exe = candidates().find(isFile);
+  if (!exe) throw new Error('no Chrome, Chromium or Edge found. Set SHIFTLINE_BROWSER to the browser executable');
+  return exe;
+}
+
 // What Node says each demo does: the browser must agree exactly.
 function expectedRuns() {
   const text = fs.readFileSync(path.join(__dirname, 'demos.js'), 'utf8');
@@ -371,12 +380,7 @@ async function run(cdp, errors) {
 async function main() {
   if (!fs.existsSync(INDEX)) throw new Error('index.html is missing. Run: npm run build');
   if (!fs.existsSync(path.join(DIST, 'index.html'))) throw new Error('dist/ is missing. Run: npm run build');
-  const isFile = (p) => { const st = fs.statSync(p, { throwIfNoEntry: false }); return !!st && st.isFile(); };
-  const named = process.env.SHIFTLINE_BROWSER;
-  if (named && !isFile(named)) throw new Error('SHIFTLINE_BROWSER names no file: ' + named);
-  const exe = candidates().find(isFile);
-  if (!exe) throw new Error('no Chrome, Chromium or Edge found. Set SHIFTLINE_BROWSER to the browser executable');
-
+  const exe = findBrowser();
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'shiftline-smoke-'));
   const child = spawn(exe, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run',
     '--no-default-browser-check', '--disable-gpu', '--mute-audio', '--window-size=1280,720',
@@ -405,4 +409,4 @@ async function main() {
 
 if (require.main === module) main().then((ok) => { process.exitCode = ok ? 0 : 1; }, (e) => { console.error('smoke test failed: ' + e.message); process.exitCode = 1; });
 
-module.exports = { candidates };  // android/store.js takes its pictures in the same browser
+module.exports = { findBrowser };  // android/store.js takes its pictures in the same browser

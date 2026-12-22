@@ -12,7 +12,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { pathToFileURL } = require('url');
 const { androidPage, OUT } = require('./build.js');
-const { candidates } = require('../smoke.js');
+const { findBrowser } = require('../smoke.js');
 const { png } = require('../web/icons.js');
 
 const DIR = path.join(OUT, 'store');
@@ -68,9 +68,7 @@ function shoot(exe, profile, page, body, file, width, height, scale) {
 }
 
 async function main() {
-  const exe = candidates().find((p) => fs.existsSync(p));
-  if (!exe) throw new Error('no Chrome, Chromium or Edge found. Set SHIFTLINE_BROWSER to the browser executable');
-  const page = await androidPage();
+  const exe = findBrowser(), page = await androidPage();
   fs.rmSync(DIR, { recursive: true, force: true });
   fs.mkdirSync(DIR, { recursive: true });
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'shiftline-store-'));
