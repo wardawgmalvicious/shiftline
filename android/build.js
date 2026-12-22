@@ -103,12 +103,14 @@ async function buildApk() {
   const versionCode = git('rev-list', '--count', 'HEAD');
   const versionName = version + '+' + git('rev-parse', '--short', 'HEAD') + (git('status', '--porcelain') ? '-edited' : '');
 
+  // The page needs the network for its fonts: fail before clearing the last build.
+  const page = await androidPage();
   fs.rmSync(OUT, { recursive: true, force: true });
   const res = path.join(OUT, 'res'), assets = path.join(OUT, 'assets'), gen = path.join(OUT, 'gen'), classes = path.join(OUT, 'classes');
   fs.cpSync(path.join(__dirname, 'res'), res, { recursive: true });
   [assets, gen, classes, path.join(res, 'drawable-nodpi')].forEach((dir) => fs.mkdirSync(dir, { recursive: true }));
   fs.writeFileSync(path.join(res, 'drawable-nodpi', 'icon_art.png'), png(512, true));
-  fs.writeFileSync(path.join(assets, 'index.html'), await androidPage());
+  fs.writeFileSync(path.join(assets, 'index.html'), page);
 
   const resZip = path.join(OUT, 'res.zip'), unaligned = path.join(OUT, 'unaligned.apk'), aligned = path.join(OUT, 'aligned.apk');
   run(tool('aapt2' + EXE), ['compile', '--dir', res, '-o', resZip]);
