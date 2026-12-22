@@ -171,10 +171,12 @@ whose triggers and listed hues differ in number, or with two triggers in
 one column, is a parse error that fails `npm run verify`.
 
 Three coins a track are hard-coded beyond `levels.js`: `smoke.js`
-requires `coins === 7`, and `ui.js` counts and draws three. The number
-of tracks is not: `ui.js` sizes its save arrays and the menu from
-`levels.js`, and fills out a save made when there were fewer. A new
-track goes last, since a save holds its tracks by position.
+requires `coins === 7`, and `ui.js` counts and draws three. No code
+fixes the number of tracks: `ui.js` sizes its save arrays and the menu
+from `levels.js`, and fills out a save made when there were fewer. The
+text does: a new track also changes the count in `shell.html`,
+`web/manifest.webmanifest`, `README.md`, this file and the pull request
+template. It goes last, since a save holds its tracks by position.
 
 ## Working agreements
 
