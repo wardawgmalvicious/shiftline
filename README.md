@@ -109,6 +109,56 @@ gh api -X POST repos/wardawgmalvicious/shiftline/pages -f build_type=workflow
 An installed copy fetches a new deploy in the background on its next
 start, and shows it on the start after.
 
+## Android app
+
+`npm run apk` builds `android/out/shiftline.apk`, the same page in a
+full-screen WebView for Android 13 or later. The page and its fonts are
+inside it, so the app asks for no permission, not even the network, and
+plays offline from its first launch. It keeps its own saves, apart from
+the web app's, and updates only when a newer APK is installed over it.
+
+The build runs the JDK's and the Android SDK's own tools, with no
+Gradle. It needs a network, for the fonts, and once per machine:
+
+- **JDK 17**: `JAVA_HOME`, else `~/Android/jdk-17`.
+- **The Android SDK**, `platforms/android-36` and
+  `build-tools/36.0.0`: `ANDROID_HOME`, else `~/Android/Sdk`. The
+  zips `platform-36_r02.zip` and `build-tools_r36_windows.zip`, from
+  `https://dl.google.com/android/repository/`, unpack to those two
+  folders once renamed.
+- **A signing key**, which this makes, asking for a password:
+
+```powershell
+npm run apk:key
+```
+
+The key goes to `~/.shiftline/release.p12`, or where
+`SHIFTLINE_KEYSTORE` says, and never into this public repo. **Back it
+up with its password**: Android installs an update only when the same key
+signed it, so losing either means uninstalling the app, saves and all.
+Then build, giving that password:
+
+```powershell
+npm run apk
+```
+
+To install, copy the APK to the phone, open it, and allow the app that
+opened it to install unknown apps. The build number is the commit count,
+so an APK from an older commit will not install over a newer one.
+Google is phasing in a check that an app's developer is verified. It
+does not cover sideloaded apps yet; from the global rollout in 2027 a
+phone needs a one-time "advanced flow" setup to install an app like this
+one, or an install by `adb`
+([Google's FAQ](https://developer.android.com/developer-verification/guides/faq),
+read 2026-12-22).
+
+Checked on 2026-12-22 without a phone: the APK's signature and
+alignment, and its page played with the network off in a desktop
+headless browser, fonts, all four demos and the Back button's handler
+included. Not yet checked on a phone: anything `MainActivity.java`
+does, so that it starts, draws round the camera cutout, sounds, saves
+between launches, pauses a run when left, and answers Back.
+
 ## Files
 
 | File | Role |
@@ -122,6 +172,8 @@ start, and shows it on the start after.
 | `web/manifest.webmanifest` | The web app's manifest: name, icons, full screen, landscape. |
 | `web/sw.js` | The web app's service worker: caches the page, its icons and its fonts, so it starts offline. |
 | `web/icons.js` | Draws the web app's PNG icons, the cube form above a floor line. |
+| `android/build.js` | Builds and signs the Android app (`npm run apk`), and makes its signing key (`npm run apk:key`). |
+| `android/MainActivity.java` | The Android app's one screen, a WebView. Its manifest and resources sit beside it. |
 | `checkstate.js` | Checks that every state and player field is copied or reset by `cloneState()` and given to the twin, and keyed by the solver unless its `NOT_KEYED` list excuses it (`npm run fields`). |
 | `solver.js` | Input search shared by `solve.js` and `mkdemo.js`. |
 | `solve.js` | Level verifier (`npm run verify`). |

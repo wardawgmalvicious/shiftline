@@ -1,4 +1,8 @@
 index.html
 dist/
+android/out/
+*.p12
+*.jks
+*.keystore
 node_modules/
 .claude/worktrees/

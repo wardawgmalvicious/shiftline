@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The ink colour in shell.html's :root. -->
+  <color name="ink">#120c2b</color>
+  <style name="Game" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/ink</item>
+    <item name="android:windowSplashScreenBackground">@color/ink</item>
+    <!-- Draw under the camera cutout: the page pads itself by its safe area. -->
+    <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+  </style>
+</resources>

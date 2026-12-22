@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- icon_art is web/icons.js's maskable icon, written by build.js. A launcher's
+     mask shows the middle 72 of an adaptive icon's 108dp, so a sixth on each
+     side fits the art to what shows. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  <background android:drawable="@color/ink" />
+  <foreground>
+    <inset android:drawable="@drawable/icon_art" android:inset="16.6667%" />
+  </foreground>
+</adaptive-icon>

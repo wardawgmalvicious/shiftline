@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- build.js passes aapt2 the SDK levels and the version. The app asks for no
+     permission, INTERNET included: its page holds everything it needs.
+     The package name is the app's identity: change it and Android installs a
+     second app, with none of the first one's saves. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.wardawgmalvicious.shiftline">
+  <application
+      android:label="Shiftline"
+      android:icon="@mipmap/icon"
+      android:theme="@style/Game"
+      android:appCategory="game"
+      android:enableOnBackInvokedCallback="true">
+    <!-- Every change configChanges names would otherwise restart the activity,
+         and with it the page and the run being played. -->
+    <activity
+        android:name=".MainActivity"
+        android:exported="true"
+        android:screenOrientation="sensorLandscape"
+        android:configChanges="colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

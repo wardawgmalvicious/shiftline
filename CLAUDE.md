@@ -17,6 +17,7 @@ Chromium or Edge.
 | `npm run demos` | `mkdemo.js` regenerates `demos.js`; every track must print `DONE coins=7`. On failure it leaves `demos.js` untouched. |
 | `npm run diag` | Prints where no input and always-hold end on every track. It asserts nothing, always exits 0, and `npm test` does not run it: read its output. |
 | `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser, then serves `dist/` on localhost: twelve lines, each must say `OK`, one of them the menus by key and swipe, one a run with `localStorage` refused, two the web app installable and played offline. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. Its `web offline` line needs fonts.googleapis.com, so it fails with no network. `smoke.js` names the fonts `shell.html` loads: change both together. |
+| `npm run apk` | `android/build.js` builds and signs `android/out/shiftline.apk` (ignored by git), the page in a WebView. Needs a JDK, the Android SDK, a signing key and a network: `README.md`, "Android app". `npm test` and CI do not run it, so run it after a change to `android/`, or to `shell.html`'s font links or element ids. `npm run apk:key` makes the key, once. |
 
 `solver.js` is the search both `solve.js` and `mkdemo.js` use. `demos.js`
 is generated: never edit it by hand.
@@ -65,7 +66,13 @@ smoke test already run the code. Adding one is the owner's call.
    game's scripts, and writes the manifest, `web/sw.js` and the icons
    `web/icons.js` draws beside it. The service worker's cache name is a
    hash `build.js` fills in: never bump it by hand, but list any new
-   `dist/` file in `SHELL` in `web/sw.js`.
+   `dist/` file in `SHELL` in `web/sw.js`. **The Android app is a third
+   copy**, by `android/build.js`: `index.html` with its fonts inlined,
+   since the app has no network permission, and `androidBack()` added,
+   which maps the phone's Back to the page's Escape key by the ids of its
+   screens. A new screen Escape does not leave needs a line there.
+   Never commit a signing key, and never change the app's package name
+   or the URL its page loads from: either one loses every player's saves.
 5. **The game is original work**: own name, art, levels and synthesized
    music. Do not copy Geometry Dash levels, icons, names, sounds or music.
 6. **`ui.js` exposes `window.__SL = { G, begin, LV, ff }`** as a test
@@ -189,7 +196,7 @@ template. It goes last, since a save holds its tracks by position.
   decisions and the known defects as issues;
   `.claude/rules/handoff-briefs.md` prints it.
 - A change to the cube's look also needs `web/icons.js`, which redraws
-  the cube for the web app's icons.
+  the cube for the web app's and the Android app's icons.
 - The repo is hosted on GitHub. `.github/workflows/test.yml` runs
   `npm test` on every pull request and every push to `main`, and
   `pages.yml` runs it on every push to `main`, then deploys `dist/` to
