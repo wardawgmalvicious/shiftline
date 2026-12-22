@@ -17,10 +17,9 @@ next launch shows the new one, so a check on the phone opens it twice.
 Played in an Edge tab on the same phone on 2026-12-08, the three
 tracks the game then had ran smoothly with no stutter seen, the music
 started on the first tap and kept time with the track, and the effects
-played. Not yet checked by hand: the fourth track, Undertow, added
-2026-12-22, which only the verifier and its recorded demo have played;
-the title screen and track select that replaced the one-page menu the
-same day, checked so far in a headless browser alone; Chrome on
+played. The fourth track, Undertow, and the title screen and track
+select, all new on 2026-12-22, were first tried by hand that day, on the
+same phone in the Android app below. Not yet checked by hand: Chrome on
 Android, whether it offers the install and the installed app behaves as
 it does from Edge; and iOS, Safari's Add to Home Screen, the same
 checks, and whether it honours the manifest's landscape lock.
@@ -153,12 +152,26 @@ limited distribution account allows for up to 50 devices
 ([Google's FAQ](https://developer.android.com/developer-verification/guides/faq),
 read 2026-12-22).
 
+**A phone with Advanced Protection on refuses an APK opened on it, but
+takes one from `adb`**
+([Google's help](https://support.google.com/accounts/answer/9764949),
+read 2026-12-22). Unpack
+`https://dl.google.com/android/repository/platform-tools-latest-windows.zip`
+into the SDK folder, turn on USB debugging in the phone's developer
+options, plug it in unlocked, and allow this computer when it asks:
+
+```powershell
+& "$HOME\Android\Sdk\platform-tools\adb.exe" install -r android\out\shiftline.apk
+```
+
 Checked on 2026-12-22 without a phone: the APK's signature and
 alignment, and its page played with the network off in a desktop
 headless browser, fonts, all four demos and the Back button's handler
-included. Not yet checked on a phone: anything `MainActivity.java`
-does, so that it starts, draws round the camera cutout, sounds, saves
-between launches, pauses a run when left, and answers Back.
+included. The same day, on a Pixel 11 Pro with Android 17 and Advanced
+Protection on, it installed by `adb`, started, filled the screen clear
+of the camera cutout and played well by hand. Not yet confirmed there
+one by one: that it saves between launches, pauses a run when left, and
+answers Back.
 
 ## Files
 
