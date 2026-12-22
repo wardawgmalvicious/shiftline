@@ -4,8 +4,10 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.window.OnBackInvokedDispatcher;
 
 /** The whole app: one full-screen WebView showing the page build.js bundles. */
@@ -30,6 +32,15 @@ public class MainActivity extends Activity {
     // A WebView scales text by the phone's font size, which a browser tab does
     // not: keep the layout the page was drawn and tested at.
     settings.setTextZoom(100);
+    // Android may kill the page's process for its memory, and closes the app
+    // too unless this says it is handled: start again from the title.
+    web.setWebViewClient(new WebViewClient() {
+      @Override
+      public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+        recreate();
+        return true;
+      }
+    });
     // A watched demo runs for most of a minute with no touch.
     web.setKeepScreenOn(true);
     setContentView(web);
