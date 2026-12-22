@@ -16,7 +16,7 @@ Chromium or Edge.
 | `npm run verify` | `solve.js`: a header and five lines per track; the five must say `OK`. `node solve.js 1` runs one track by 0-based index (`1` is the second). |
 | `npm run demos` | `mkdemo.js` regenerates `demos.js`; every track must print `DONE coins=7`. On failure it leaves `demos.js` untouched. |
 | `npm run diag` | Prints where no input and always-hold end on every track. It asserts nothing, always exits 0, and `npm test` does not run it: read its output. |
-| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser, then serves `dist/` on localhost: ten lines, each must say `OK`, one of them a run with `localStorage` refused, two the web app installable and played offline. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. Its `web offline` line needs fonts.googleapis.com, so it fails with no network. `smoke.js` names the fonts `shell.html` loads: change both together. |
+| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser, then serves `dist/` on localhost: eleven lines, each must say `OK`, one of them a run with `localStorage` refused, two the web app installable and played offline. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. Its `web offline` line needs fonts.googleapis.com, so it fails with no network. `smoke.js` names the fonts `shell.html` loads: change both together. |
 
 `solver.js` is the search both `solve.js` and `mkdemo.js` use. `demos.js`
 is generated: never edit it by hand.
@@ -42,8 +42,8 @@ smoke test already run the code. Adding one is the owner's call.
    created in `newState()` or `newPlayer()`: `checkstate.js` walks real
    runs and refuses a field first set mid-run.
 3. **Any change to `core.js` or `levels.js` invalidates `demos.js`.** Run
-   `npm run demos`, then `npm test`, and do not ship unless all 15
-   verifier lines are `OK` and all three demos print `DONE coins=7`.
+   `npm run demos`, then `npm test`, and do not ship unless all 20
+   verifier lines are `OK` and all four demos print `DONE coins=7`.
 4. **The deliverable is one self-contained `index.html`.** It keeps the
    rules of the claude.ai artifact host it was first published on:
    scripts inline or from cdnjs, jsdelivr or unpkg only;
@@ -170,9 +170,11 @@ symbol, so put it on a row whose cell at that column is empty. A section
 whose triggers and listed hues differ in number, or with two triggers in
 one column, is a parse error that fails `npm run verify`.
 
-Three tracks of three coins are hard-coded beyond `levels.js`: `smoke.js`
-requires `coins === 7`, and `ui.js` sizes its save arrays and menu for
-three.
+Three coins a track are hard-coded beyond `levels.js`: `smoke.js`
+requires `coins === 7`, and `ui.js` counts and draws three. The number
+of tracks is not: `ui.js` sizes its save arrays and the menu from
+`levels.js`, and fills out a save made when there were fewer. A new
+track goes last, since a save holds its tracks by position.
 
 ## Working agreements
 
