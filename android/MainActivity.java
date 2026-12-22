@@ -34,10 +34,12 @@ public class MainActivity extends Activity {
     // not: keep the layout the page was drawn and tested at.
     settings.setTextZoom(100);
     // Android may kill the page's process for its memory, and closes the app
-    // too unless this says it is handled: start again from the title.
+    // too unless this says it is handled: start again from the title. A crash
+    // still closes the app, as a page that crashed on loading would do it again.
     web.setWebViewClient(new WebViewClient() {
       @Override
       public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+        if (detail.didCrash()) return false;
         recreate();
         return true;
       }
