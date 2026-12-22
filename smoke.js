@@ -261,6 +261,50 @@ async function run(cdp, errors) {
     boot.hook ? 'tracks=' + boot.tracks + ' mode=' + boot.mode + ' cards=' + boot.cards : 'window.__SL is missing or incomplete');
   if (!boot.hook) return false;
 
+  // The title and the track select by real key presses and a real touch, each
+  // step with the state it must leave: the screen showing, the track in front
+  // and the mode. The first wrong step ends the line.
+  const key = async (code, text) => {
+    const k = { code, key: text || code, windowsVirtualKeyCode: { Enter: 13, Escape: 27, Space: 32, ArrowLeft: 37, ArrowRight: 39 }[code] };
+    await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...k });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...k });
+  };
+  const swipe = async (dx) => {
+    const { x, y } = await evaluate(`(() => { const r = document.querySelector('#cards .card.on').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 5; i++) await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * i / 5, y }] });
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const readMenu = `(() => { const G = window.__SL.G, shown = ['menu', 'tracks', 'hud'].filter((id) => !document.getElementById(id).classList.contains('hidden'));
+    return shown.join('+') + ' ' + [...document.querySelectorAll('#cards .card')].findIndex((c) => c.classList.contains('on')) + ' ' + G.li + ' ' + G.mode; })()`;
+  const steps = [
+    ['Enter on the title', () => key('Enter'), 'tracks 0 0 menu'],
+    ['left at the first track', () => key('ArrowLeft'), 'tracks 0 0 menu'],
+    ['right', () => key('ArrowRight'), 'tracks 1 1 menu'],
+    ['left', () => key('ArrowLeft'), 'tracks 0 0 menu'],
+    ['a swipe left', () => swipe(-200), 'tracks 1 1 menu'],
+    ['a swipe right', () => swipe(200), 'tracks 0 0 menu'],
+    ['a second swipe left', () => swipe(-200), 'tracks 1 1 menu'],
+    ['Space on the second track', () => key('Space', ' '), 'hud 1 1 play'],
+  ];
+  let wrong = '';
+  for (const [what, act, wantMenu] of steps) {
+    await act();
+    const got = await evaluate(readMenu);
+    if (got !== wantMenu) { wrong = what + ' left "' + got + '", not "' + wantMenu + '" (screen, card, track, mode)'; break; }
+  }
+  if (!wrong) {
+    // Back from a run to the track it played, Escape to the title, and Play returns to that track.
+    await evaluate(`document.getElementById('pmenu').click()`);
+    const back = await evaluate(readMenu);
+    await key('Escape');
+    const title = await evaluate(readMenu);
+    await key('Enter');
+    const again = await evaluate(readMenu);
+    if (back !== 'tracks 1 1 menu' || !title.startsWith('menu ') || again !== 'tracks 1 1 menu') wrong = 'after a run: "' + back + '", Escape "' + title + '", Enter "' + again + '"';
+  }
+  line('menus', !wrong, wrong || 'keys and swipes change track, Space plays, Play returns to the last track');
+
   // One evaluate per track, so no animation frame runs between begin and the read.
   const want = expectedRuns();
   for (let i = 0; i < want.length; i++) {
