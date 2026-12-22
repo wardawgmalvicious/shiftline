@@ -38,8 +38,9 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 #demotag{align-self:center;font-weight:700;letter-spacing:.14em;font-size:12px;background:var(--coral);color:var(--ink);padding:4px 10px}
 
 /* Screens */
-.screen{position:fixed;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;
-  padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+/* --side: a cutout at one end pads both, or what a screen centres sits off centre by half the cutout. */
+.screen{--side:max(env(safe-area-inset-left),env(safe-area-inset-right));position:fixed;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;
+  padding:calc(14px + env(safe-area-inset-top)) calc(18px + var(--side)) calc(14px + env(safe-area-inset-bottom));
   background:linear-gradient(100deg,rgba(18,12,43,.93) 0%,rgba(18,12,43,.78) 55%,rgba(18,12,43,.5) 100%)}
 #guide,#pause,#done{background:rgba(18,12,43,.94)}
 .wrap{max-width:980px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px;justify-content:center}
@@ -123,7 +124,7 @@ h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-heigh
 /* A phone on its side is about 360px tall: tighten the menu and the panels to fit it without scrolling.
    Where they still overflow, ui.js's fit() zooms them down. */
 @media (max-height:500px){
-  .screen{padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+  .screen{padding:calc(8px + env(safe-area-inset-top)) calc(12px + var(--side)) calc(8px + env(safe-area-inset-bottom))}
   .wrap{gap:10px}
   #bplay{min-height:60px}
   .card{padding:14px;gap:10px}
