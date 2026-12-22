@@ -9,21 +9,21 @@ installable web app at
 [wardawgmalvicious.github.io/shiftline](https://wardawgmalvicious.github.io/shiftline/).
 On Android it installs to the home screen, opens full screen in
 landscape and starts with the network off: checked by hand in Edge on
-a Pixel 11 Pro on 2026-12-06, where the title screen also fit without
-scrolling, and on every build, for the install and the offline start,
-by a desktop headless browser. After a deploy, the installed app's
-first launch still shows the page it had cached and the next launch
-shows the new one, so a check on the phone opens it twice.
+a Pixel 11 Pro on 2026-12-06, and on every build, for the install and
+the offline start, by a desktop headless browser. After a deploy, the
+installed app's first launch still shows the page it had cached and the
+next launch shows the new one, so a check on the phone opens it twice.
 
 Played in an Edge tab on the same phone on 2026-12-08, the three
 tracks the game then had ran smoothly with no stutter seen, the music
 started on the first tap and kept time with the track, and the effects
 played. Not yet checked by hand: the fourth track, Undertow, added
 2026-12-22, which only the verifier and its recorded demo have played;
-Chrome on Android, whether it offers the install
-and the installed app behaves as it does from Edge; and iOS, Safari's
-Add to Home Screen, the same checks, and whether it honours the
-manifest's landscape lock.
+the title screen and track select that replaced the one-page menu the
+same day, checked so far in a headless browser alone; Chrome on
+Android, whether it offers the install and the installed app behaves as
+it does from Edge; and iOS, Safari's Add to Home Screen, the same
+checks, and whether it honours the manifest's landscape lock.
 
 ## Build and play
 

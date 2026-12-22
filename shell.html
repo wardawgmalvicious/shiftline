@@ -47,10 +47,45 @@ h1{font-family:var(--display);font-size:clamp(30px,8.6vw,84px);line-height:.92;m
 h1 span{color:var(--sun)}
 h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-height:1;text-wrap:balance}
 .lede{margin:0;font-size:15px;max-width:46ch;opacity:.92}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-.card{border:2px solid var(--paper);background:var(--ink);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
-.card .num{font-family:var(--display);font-size:12px;letter-spacing:.2em;color:var(--sun)}
-.card .name{font-family:var(--display);font-size:clamp(15px,2.3vw,20px);line-height:1.05;overflow-wrap:anywhere}
+/* The title: the name, one Play button and the settings, centred over the running demo. */
+#menu{background:rgba(18,12,43,.68)}
+#menu .wrap{align-items:center;text-align:center;gap:clamp(14px,5vh,40px)}
+#menu h1{font-size:clamp(34px,min(13vw,20vh),128px)}
+#bplay{flex:0 0 auto;min-height:72px;padding:4px 56px 0;font-family:var(--display);font-size:clamp(20px,4vw,30px)}
+#menu .foot{position:relative;justify-content:center}
+/* Out of the flow, so opening it moves nothing under the pointer that opened it. */
+#menu .swatches{position:absolute;top:calc(100% + 8px);left:50%;width:max-content;transform:translateX(-50%)}
+/* Track select: one card in front, its neighbours showing at the sides. --cw is a card's width, --i the card
+   in front and --drag how far a swipe has pulled it, both set by ui.js. */
+#tracks{overflow:hidden auto;touch-action:pan-y;background:rgba(18,12,43,.55)}
+.thead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.thead .btn{justify-self:start}
+.thead h2{font-size:clamp(13px,2.6vw,20px);letter-spacing:.08em}
+.deck{--cw:min(56%,560px);display:grid;grid-template-columns:44px minmax(0,1fr) 44px;row-gap:14px;align-items:center}
+.view{grid-column:1/-1;grid-row:1;min-width:0}
+.cards{display:flex;gap:12px;--i:0;--drag:0px;transition:transform .22s ease-out;
+  transform:translateX(calc((100% - var(--cw))/2 - var(--i)*(var(--cw) + 12px) + var(--drag)))}
+.cards.drag{transition:none}
+/* A card at the side dims what it holds, not itself, so the level's own text does not read through it. */
+.card{flex:0 0 var(--cw);container-type:inline-size;border:2px solid rgba(255,241,214,.35);background:rgba(18,12,43,.88);padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.card>*{opacity:.35;transition:opacity .22s}
+.card.on{border-color:var(--paper);background:var(--ink)}
+.card.on>*{opacity:1}
+.card .num{font-family:var(--display);font-size:13px;letter-spacing:.2em;color:var(--sun)}
+/* 8.4% of the card's width holds a 12-letter name on one line. */
+.card .name{font-family:var(--display);font-size:clamp(15px,8.4cqi,44px);line-height:1.05;overflow-wrap:anywhere}
+.arrow{z-index:1;grid-row:1;width:44px;height:64px;padding:0;border:2px solid var(--paper);background:var(--ink);display:grid;place-items:center}
+.arrow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3}
+.arrow:active{background:var(--coral)}
+#tprev{grid-column:1}
+#tnext{grid-column:3}
+.dots{grid-column:1/-1;grid-row:2;display:flex;gap:10px;justify-content:center}
+.dots i{width:12px;height:12px;border:2px solid var(--paper);background:var(--ink)}
+.dots i.on{background:var(--sun);border-color:var(--sun)}
+@media (max-width:560px){
+  .deck{--cw:86%}
+  .arrow{grid-row:2;height:44px}
+}
 .meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-variant-numeric:tabular-nums}
 .pbar{height:8px;border:2px solid var(--paper);position:relative}
 .pbar i{position:absolute;left:0;top:0;bottom:0;background:var(--mint)}
@@ -61,6 +96,8 @@ h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-heigh
 .btn:active{background:var(--coral);border-color:var(--coral);color:var(--ink)}
 .foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .foot .btn{flex:0 0 auto}
+/* Solid, since the demo runs behind them. */
+#menu .foot .btn:not(:active),.thead .btn:not(:active){background:var(--ink)}
 /* The player's colour: a cube per palette, the one in use filled and fully outlined. */
 .swatches{display:flex;gap:6px}
 .sw{width:44px;height:44px;padding:0;display:grid;place-items:center;border:2px solid rgba(255,241,214,.35);background:var(--ink)}
@@ -88,12 +125,8 @@ h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-heigh
 @media (max-height:500px){
   .screen{padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
   .wrap{gap:10px}
-  h1{font-size:clamp(30px,min(8.6vw,12vh),84px)}
-  /* Keep each card's three buttons on one row: wrapped, they add 50px to every card. */
-  .cards{gap:8px}
-  .card{padding:10px;gap:6px}
-  .acts{gap:4px}
-  .acts .btn{padding:0 6px;letter-spacing:.04em}
+  #bplay{min-height:60px}
+  .card{padding:14px;gap:10px}
   .panel{padding:12px;gap:8px}
 }
 </style>
@@ -121,13 +154,26 @@ h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-heigh
 <div id="menu" class="screen">
   <div class="wrap">
     <h1>SHIFT<span>LINE</span></h1>
-    <div class="cards" id="cards"></div>
+    <p class="note" id="rot">Turn your phone sideways to see further ahead.</p>
+    <button class="btn pri" id="bplay">Play</button>
     <div class="foot">
       <button class="btn" id="bguide">Field guide</button>
       <button class="btn" id="bsound">Sound: on</button>
       <button class="btn hidden" id="bfull">Full screen</button>
-      <div class="swatches" id="swatches" role="group" aria-label="Player colour"></div>
-      <p class="note" id="rot">Turn your phone sideways to see further ahead.</p>
+      <button class="btn" id="bcolour" aria-expanded="false" aria-controls="swatches">Colour</button>
+      <div class="swatches hidden" id="swatches" role="group" aria-label="Player colour"></div>
+    </div>
+  </div>
+</div>
+
+<div id="tracks" class="screen hidden">
+  <div class="wrap">
+    <div class="thead"><button class="btn" id="tback">Back</button><h2>SELECT TRACK</h2></div>
+    <div class="deck">
+      <button class="arrow" id="tprev" aria-label="Previous track"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 3 6 10l7 7"/></svg></button>
+      <div class="view"><div class="cards" id="cards"></div></div>
+      <button class="arrow" id="tnext" aria-label="Next track"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 3 7 7-7 7"/></svg></button>
+      <div class="dots" id="dots" role="img"></div>
     </div>
   </div>
 </div>

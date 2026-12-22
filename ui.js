@@ -15,6 +15,8 @@
   try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw && raw.best) store = raw; } catch (e) {}
   /* One entry per track: a save made before a track was added is shorter, so fill it out with zeros. */
   ['best', 'coins', 'prac'].forEach(function (k) { var a = Array.isArray(store[k]) ? store[k] : (store[k] = []); while (a.length < LV.length) a.push(0); });
+  /* The track last played, where the title's Play opens: a save from before it was kept opens on the first. */
+  if (!LV[store.last]) store.last = 0;
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
   /* The player's colours: a name, a body and an accent, which every form and the trail are drawn from.
      skin holds the pair in use, the player's then the twin's: the twin wears Mint, or Sun beside a Mint player. */
@@ -109,9 +111,10 @@
 
   /* ---------- flow ---------- */
   function show(id, on) { $(id).classList.toggle('hidden', !on); if (on && FIT.indexOf(id) >= 0) queueFit(); }
-  /* The menu, pause and finish screens never scroll: where the CSS still leaves one taller than the window,
-     zoom its content down to the largest scale that fits, found by halving, down to half size. The guide scrolls. */
-  var FIT = ['menu', 'pause', 'done'], fitQ = 0;
+  /* The title, track, pause and finish screens never scroll: where the CSS still leaves one taller than the
+     window, zoom its content down to the largest scale that fits, found by halving, down to half size. The
+     guide scrolls. */
+  var FIT = ['menu', 'tracks', 'pause', 'done'], fitQ = 0;
   function queueFit() { if (!fitQ) fitQ = requestAnimationFrame(function () { fitQ = 0; fit(); }); }
   function fit() {
     FIT.forEach(function (id) {
@@ -133,15 +136,22 @@
     G.S.ev = []; G.acc = 0; G.deadT = -1; G.doneT = -1; G.shown = false; G.di = 0; G.dhold = false; G.lastCp = G.S.tick; G.respT = 0;
     resetVis(); hud();
   }
+  /* Menu mode is two screens over a running demo, home being the one in use: the title, 'menu', whose demo
+     goes on to the next track, and the track select, 'tracks', whose demo repeats the track in front, G.li. */
+  var home = 'menu';
+  function demoOver() { if (home === 'menu') { G.li = (G.li + 1) % LV.length; G.L = LV[G.li]; } spawn(true); }
   function begin(li, mode, practice) {
     G.li = li; G.L = LV[li]; G.mode = mode; G.practice = !!practice; G.attempts = 1; G.cps.length = 0; G.paused = false; G.hold = false; ptrs = {}; keys = {};
-    show('menu', mode === 'menu'); show('hud', mode !== 'menu'); show('pause', false); show('done', false); show('guide', false);
+    if (mode === 'play' && store.last !== li) { store.last = li; save(); }
+    show('menu', mode === 'menu' && home === 'menu'); show('tracks', mode === 'menu' && home === 'tracks'); show('hud', mode !== 'menu'); show('pause', false); show('done', false); show('guide', false);
     show('demorow', mode === 'demo'); show('pracrow', mode === 'play' && G.practice); show('bpause', mode === 'play');
     $('pprac').textContent = 'Practice mode: ' + (G.practice ? 'on' : 'off');
     if (mode === 'menu') { stopMusic(); buildCards(); }
     parts.length = 0; toastT = 0; $('toast').classList.remove('on'); lastPct = -1; spawn(true);
   }
-  function toMenu() { begin(G.li, 'menu', false); }
+  function toTracks(li) { home = 'tracks'; begin(li, 'menu', false); }
+  function toMenu() { toTracks(G.li); }
+  function toTitle() { home = 'menu'; show('tracks', false); show('menu', true); }
   function pause(on) {
     if (G.mode !== 'play' || (on && (G.S.done))) return;
     G.paused = on; show('pause', on); G.hold = false; ptrs = {}; keys = {};
@@ -213,10 +223,10 @@
     var L = G.L, S = G.S, n = 0, hold, tg;
     if (S.dead) {
       G.deadT += dt;
-      if (G.deadT > 0.8) { if (G.mode === 'menu') { G.li = (G.li + 1) % LV.length; G.L = LV[G.li]; spawn(true); } else { G.attempts++; spawn(false); } }
+      if (G.deadT > 0.8) { if (G.mode === 'menu') demoOver(); else { G.attempts++; spawn(false); } }
     } else if (S.done) {
       G.doneT += dt;
-      if (G.mode === 'menu' && G.doneT > 1) { G.li = (G.li + 1) % LV.length; G.L = LV[G.li]; spawn(true); }
+      if (G.mode === 'menu' && G.doneT > 1) demoOver();
       else if (G.mode === 'demo' && G.doneT > 1.4) toMenu();
       else if (G.mode === 'play' && G.doneT > 0.9 && !G.shown) showDone();
     } else {
@@ -518,7 +528,7 @@
 
   /* ---------- menus ---------- */
   function buildCards() {
-    var box = $('cards'); box.innerHTML = '';
+    var box = $('cards'), dots = $('dots'); box.innerHTML = ''; dots.innerHTML = '';
     LV.forEach(function (L, i) {
       var n = 0, k; for (k = 0; k < 3; k++) if (store.coins[i] & (1 << k)) n++;
       var d = document.createElement('div'); d.className = 'card';
@@ -528,12 +538,33 @@
         '<div class="meta"><span>Best ' + store.best[i] + '%' + (store.prac[i] ? ' / practice clear' : '') + '</span><span class="coins" aria-label="' + n + ' of 3 coins">' + '●●●'.slice(0, n) + '○○○'.slice(0, 3 - n) + '</span></div>' +
         '<div class="acts"><button class="btn pri" data-a="play">Play</button><button class="btn" data-a="prac">Practice</button><button class="btn" data-a="demo">Watch</button></div>';
       d.addEventListener('click', function (e) {
-        var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return;
+        var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (!a || i !== G.li || swipeClick(e)) return;
         audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(function () {});
         begin(i, a === 'demo' ? 'demo' : 'play', a === 'prac');
       });
-      box.appendChild(d);
+      box.appendChild(d); dots.appendChild(document.createElement('i'));
     });
+    front();
+  }
+  /* Bring track G.li's card to the front. The others are inert: Tab and clicks pass them by. */
+  function front() {
+    var box = $('cards'), dots = $('dots'), i;
+    box.style.setProperty('--i', G.li);
+    for (i = 0; i < LV.length; i++) {
+      box.children[i].classList.toggle('on', i === G.li); box.children[i].inert = i !== G.li;
+      dots.children[i].className = i === G.li ? 'on' : '';
+    }
+    dots.setAttribute('aria-label', 'Track ' + (G.li + 1) + ' of ' + LV.length + ': ' + G.L.name);
+    $('tprev').style.visibility = G.li > 0 ? '' : 'hidden'; $('tnext').style.visibility = G.li < LV.length - 1 ? '' : 'hidden';
+  }
+  function playButton() { return $('cards').children[G.li].querySelector('[data-a="play"]'); }
+  /* Move the track select to track n, if there is one, and start its demo. Focus inside the card left
+     behind follows to the new one's Play. */
+  function pick(n) {
+    if (!LV[n] || n === G.li) return;
+    var held = $('cards').contains(document.activeElement);
+    G.li = n; G.L = LV[n]; parts.length = 0; spawn(true); front();
+    if (held) playButton().focus({ preventScroll: true });
   }
   function icon(draw) {
     var c = document.createElement('canvas'); c.width = 88; c.height = 88; var x = c.getContext('2d'); x.translate(44, 44); draw(x, 34); return c;
@@ -607,6 +638,7 @@
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   window.addEventListener('keydown', function (e) {
     var c = e.code;
+    if (G.mode === 'menu') { menuKey(e, c); return; }
     if (c === 'Space' || c === 'ArrowUp' || c === 'KeyW' || c === 'KeyX') {
       if (G.mode === 'play' && !G.paused) { e.preventDefault(); if (!e.repeat) { keys[c] = 1; setHold(); } }
       else if (G.mode === 'demo') toMenu();
@@ -617,6 +649,50 @@
   window.addEventListener('blur', function () { ptrs = {}; keys = {}; G.hold = false; });
   document.addEventListener('visibilitychange', function () { if (document.hidden && G.mode === 'play' && !G.S.done) pause(true); });
   function on(id, fn) { $(id).addEventListener('click', function (e) { e.stopPropagation(); fn(); }); }
+  /* The menu's keys: left and right change track, Space or Enter presses Play, Escape goes back. A focused
+     button keeps its own Space and Enter. */
+  function menuKey(e, c) {
+    var f = document.activeElement, guide = !$('guide').classList.contains('hidden');
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (c === 'Escape') { if (e.repeat) return; if (guide) closeGuide(); else if (home === 'tracks') toTitle(); else showColours(false); }
+    else if (guide) return;
+    else if (c === 'ArrowLeft' || c === 'ArrowRight') { if (home === 'tracks') { e.preventDefault(); pick(G.li + (c === 'ArrowLeft' ? -1 : 1)); } }
+    else if ((c === 'Space' || c === 'Enter' || c === 'NumpadEnter') && !(f && f.tagName === 'BUTTON')) {
+      e.preventDefault(); if (!e.repeat) (home === 'tracks' ? playButton() : $('bplay')).click();
+    }
+  }
+  /* Swipes on the track select, by finger or mouse: the cards follow the pointer, at a third of its pace
+     past either end, and one let go over SWIPE px away changes track. A mouse let go over a button also
+     clicks it, so swipeClick() says which clicks to drop; a key's click has no detail and is never one. */
+  var SWIPE = 40, swipe = null, swiped = false;
+  function swipeClick(e) { return swiped && e.detail > 0; }
+  $('tracks').addEventListener('pointerdown', function (e) { if (e.isPrimary && e.button === 0) { swipe = { id: e.pointerId, x: e.clientX }; swiped = false; } });
+  window.addEventListener('pointermove', function (e) {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    var d = e.clientX - swipe.x, box = $('cards'); if (!swiped && Math.abs(d) < 8) return;
+    swiped = true; box.classList.add('drag'); box.style.setProperty('--drag', (LV[G.li + (d < 0 ? 1 : -1)] ? d : d / 3) + 'px');
+  });
+  function endSwipe(e) {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    var d = e.clientX - swipe.x, box = $('cards'); swipe = null; box.classList.remove('drag'); box.style.setProperty('--drag', '0px');
+    if (swiped && e.type === 'pointerup' && Math.abs(d) > SWIPE) pick(G.li + (d < 0 ? 1 : -1));
+  }
+  window.addEventListener('pointerup', endSwipe); window.addEventListener('pointercancel', endSwipe);
+  /* A click on a card showing at the side, whose inert card lets it through to here, brings it to the front. */
+  $('tracks').addEventListener('click', function (e) {
+    var r = $('cards').children[G.li].getBoundingClientRect();
+    if (swipeClick(e) || !e.detail || e.clientY < r.top || e.clientY > r.bottom) return;
+    if (e.clientX < r.left) pick(G.li - 1); else if (e.clientX > r.right) pick(G.li + 1);
+  });
+  /* An arrow clicked by mouse takes no focus, so Space after it still plays. */
+  ['tprev', 'tnext'].forEach(function (id) { $(id).addEventListener('mousedown', function (e) { e.preventDefault(); }); });
+  on('tprev', function () { pick(G.li - 1); });
+  on('tnext', function () { pick(G.li + 1); });
+  on('tback', toTitle);
+  on('bplay', function () { toTracks(store.last); });
+  function showColours(open) { show('swatches', open); $('bcolour').setAttribute('aria-expanded', open ? 'true' : 'false'); queueFit(); }
+  on('bcolour', function () { showColours($('swatches').classList.contains('hidden')); });
+  function closeGuide() { show('guide', false); show('menu', true); }
   on('bpause', function () { pause(true); });
   on('presume', function () { pause(false); });
   on('prestart', function () { pause(false); G.attempts++; spawn(true); });
@@ -625,7 +701,7 @@
   on('psound', function () { setMuted(!store.muted); });
   on('bsound', function () { audioInit(); setMuted(!store.muted); });
   on('bguide', function () { show('guide', true); show('menu', false); });
-  on('gclose', function () { show('guide', false); show('menu', true); });
+  on('gclose', closeGuide);
   on('bcp', function () { dropCp(); toast('CHECKPOINT'); });
   on('bcpx', function () { if (G.cps.length) { G.cps.pop(); toast('CHECKPOINT REMOVED'); } });
   on('dnext', function () { begin(Math.min(LV.length - 1, G.li + 1), 'play', G.practice); });

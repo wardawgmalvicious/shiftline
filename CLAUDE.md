@@ -50,7 +50,8 @@ smoke test already run the code. Adding one is the owner's call.
    fonts through fonts.googleapis.com; no remote images; no `fetch` to
    other hosts; no `alert`, `confirm` or `prompt`; no downloads;
    `localStorage` only inside `try/catch` (key `shiftline.v1`); audio may
-   start only from a user gesture (a click or the canvas's `pointerdown`);
+   start only from a user gesture (a click, one a menu key makes
+   included, or the canvas's `pointerdown`);
    `viewport-fit=cover` needs the safe-area padding already in
    `shell.html`. `build.js` refuses a page that breaks the hosts, dialog,
    network, download or safe-area rules. Its scan is plain text over all
