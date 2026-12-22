@@ -72,8 +72,17 @@ document.addEventListener('visibilitychange', function () {
 </script>
 `;
 
+// Google Play wants the privacy policy inside the app as well as at a URL: what
+// web/privacy.html says, its links as plain text, since the app has no network.
+function policy() {
+  const main = /<main>\n([\s\S]*?)<\/main>/.exec(fs.readFileSync(path.join(__dirname, '..', 'web', 'privacy.html'), 'utf8'));
+  if (!main) throw new Error('web/privacy.html has no <main> to take the policy from');
+  return '<div class="gsec">\n' + main[1].replace(/<a\b[^>]*>|<\/a>/g, '').replace(/<(\/?)h1>/g, '<$1h3>').replace(/<p>/g, '<p class="note">') + '</div>\n';
+}
+
 // build.js's page with its web fonts inlined, since the app may not use the
-// network, and androidBack() added. The game's scripts stay byte-identical.
+// network, the privacy policy at the foot of its Field guide and androidBack().
+// The game's scripts stay byte-identical.
 async function androidPage() {
   const html = build();
   const links = /<link rel="preconnect"[^>]*>\n<link href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)" rel="stylesheet">/.exec(html);
@@ -85,8 +94,10 @@ async function androidPage() {
   if (!files.length) throw new Error('no font files in ' + links[1]);
   const bytes = await Promise.all(files.map(get));
   files.forEach((url, i) => { css = css.replace(url, () => 'data:font/ttf;base64,' + bytes[i].toString('base64')); });
+  const guide = '<div id="gbody"></div>\n';
+  if (html.split(guide).length !== 2) throw new Error('index.html has no one Field guide to put the privacy policy in');
   // The app is always full screen, so it needs no button for it.
-  const page = html.replace(links[0], () => '<style>\n' + css + '#bfull{display:none!important}\n</style>').replace('</body>', () => BACK + '</body>');
+  const page = html.replace(links[0], () => '<style>\n' + css + '#bfull{display:none!important}\n</style>').replace(guide, () => guide + policy()).replace('</body>', () => BACK + '</body>');
   const url = /https?:\/\/[^\s"')]+/.exec(page);
   if (url) throw new Error('the app has no network, but its page names ' + url[0]);
   if (!page.includes(BACK)) throw new Error('index.html has no </body> to put androidBack() before');

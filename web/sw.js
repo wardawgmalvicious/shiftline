@@ -10,7 +10,7 @@
 var VERSION = '__VERSION__';
 var FONT_CSS = '__FONT_CSS__';
 var CACHE = 'shiftline-' + VERSION;
-var SHELL = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+var SHELL = ['./', 'privacy.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 var FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 // The fonts are best effort: a font host that is down must not keep the
@@ -42,8 +42,9 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
-// Cache first: the page from the cache on every navigation in scope, so it
-// starts offline, and each font from the cache, caching any it lacks.
+// Cache first: a navigation in scope gets the privacy policy at its own
+// address and the game at any other, from the cache, so both open offline,
+// and each font comes from the cache, caching any it lacks.
 // The stylesheet's response varies by request headers a cached copy cannot
 // match, so the font hosts match by URL alone. The page asks for the
 // stylesheet without CORS, whose opaque answer reads as not ok, so a font
@@ -53,7 +54,8 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (req.mode === 'navigate' && url.origin === location.origin) {
-    e.respondWith(caches.match('./').then(function (hit) { return hit || fetch(req); }));
+    var page = /\/privacy\.html$/.test(url.pathname) ? 'privacy.html' : './';
+    e.respondWith(caches.match(page).then(function (hit) { return hit || fetch(req); }));
     return;
   }
   var font = FONT_HOSTS.indexOf(url.hostname) !== -1;

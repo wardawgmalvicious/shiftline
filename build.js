@@ -107,11 +107,12 @@ function buildWeb(html) {
   JSON.parse(manifest);
   // A new cache name for each change to what the web build is made from, so
   // an installed app drops the old copy on its next start.
-  const sources = read('web/sw.js');
-  const version = crypto.createHash('sha256').update([page, manifest, sources, read('web/icons.js')].join('\0')).digest('hex').slice(0, 12);
+  const sources = read('web/sw.js'), privacy = read('web/privacy.html');
+  const version = crypto.createHash('sha256').update([page, manifest, sources, read('web/icons.js'), privacy].join('\0')).digest('hex').slice(0, 12);
   const sw = fill('web/sw.js', fill('web/sw.js', sources, '\'__VERSION__\'', JSON.stringify(version)), '\'__FONT_CSS__\'', JSON.stringify(font[1]));
   return [
     ['index.html', Buffer.from(page, 'utf8')],
+    ['privacy.html', Buffer.from(privacy, 'utf8')],
     ['manifest.webmanifest', Buffer.from(manifest, 'utf8')],
     ['sw.js', Buffer.from(sw, 'utf8')],
     ['icon-192.png', png(192, false)],

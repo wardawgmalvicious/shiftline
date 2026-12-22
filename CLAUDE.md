@@ -63,14 +63,17 @@ smoke test already run the code. Adding one is the owner's call.
    checks the audio rule. **`dist/` is the web app; `index.html` stays
    the bare page**: `build.js` copies `index.html` with a manifest link, a
    theme colour and the service worker's registration added outside the
-   game's scripts, and writes the manifest, `web/sw.js` and the icons
-   `web/icons.js` draws beside it. The service worker's cache name is a
-   hash `build.js` fills in: never bump it by hand, but list any new
-   `dist/` file in `SHELL` in `web/sw.js`. **The Android app is a third
-   copy**, by `android/build.js`: `index.html` with its fonts inlined,
-   since the app has no network permission, and `androidBack()` added,
-   which maps the phone's Back to the page's Escape key by the ids of its
-   screens. A new screen Escape does not leave needs a line there.
+   game's scripts, and writes the manifest, `web/sw.js`, the privacy
+   policy and the icons `web/icons.js` draws beside it. The service
+   worker's cache name is a hash `build.js` fills in: never bump it by
+   hand, but list any new `dist/` file in `SHELL` in `web/sw.js`. **The
+   Android app is a third copy**, by `android/build.js`: `index.html`
+   with its fonts inlined, since the app has no network permission, and
+   `androidBack()` added, which maps the phone's Back to the page's
+   Escape key by the ids of its screens. A new screen Escape does not
+   leave needs a line there. It also puts `web/privacy.html`'s text at
+   the foot of the Field guide, since Google Play wants the policy inside
+   the app: a change to what the game saves or sends changes that file.
    Never commit a signing key, and never change the app's package name
    or the URL its page loads from: either one loses every player's saves.
 5. **The game is original work**: own name, art, levels and synthesized
