@@ -6,7 +6,8 @@
 //   node android/build.js --new-key   makes the signing key, once
 // JAVA_HOME names the JDK, else ~/Android/jdk-17; ANDROID_HOME names the SDK,
 // else ~/Android/Sdk. SHIFTLINE_KEYSTORE names the signing key, else
-// ~/.shiftline/release.p12. The key lives outside the repo, which is public.
+// ~/.shiftline/release.p12. SHIFTLINE_KEYSTORE_PASS, when set, gives its
+// password in place of the prompt. The key lives outside the repo, which is public.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
