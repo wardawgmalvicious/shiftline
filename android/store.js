@@ -78,7 +78,8 @@ async function main() {
     // A phone's own size, 768x432 at 2.5 pixels a point, so the controls look as big as they do in the hand.
     SHOTS.forEach(([name, track, x], i) => shoot(exe, profile, page, pose(track, x, '#demorow{display:none!important}', ''), path.join(DIR, 'screenshot-' + (i + 1) + '-' + name + '.png'), 1920, 1080, 2.5));
   } finally {
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    // A browser still closing can hold its profile: never let that hide the error that ended the run.
+    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) { console.error('left the temporary profile at ' + profile + ': ' + e.message); }
   }
 }
 
