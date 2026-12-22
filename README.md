@@ -148,7 +148,8 @@ so an APK from an older commit will not install over a newer one.
 Google is phasing in a check that an app's developer is verified. It
 does not cover sideloaded apps yet; from the global rollout in 2027 a
 phone needs a one-time "advanced flow" setup to install an app like this
-one, or an install by `adb`
+one, or an install by `adb`, unless the app is registered, which a free
+limited distribution account allows for up to 50 devices
 ([Google's FAQ](https://developer.android.com/developer-verification/guides/faq),
 read 2026-12-22).
 
