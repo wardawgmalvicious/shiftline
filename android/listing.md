@@ -25,7 +25,8 @@ and the account is a new personal one.
 
 4. **Put the privacy policy online**: a push to `main` deploys it. Open
    [the page](https://wardawgmalvicious.github.io/shiftline/privacy.html)
-   and check that it loads.
+   and check that it loads. A browser that has played the web app may
+   show the game there once: load it again.
 5. **Build from `main` with nothing uncommitted**, since the build number
    is the commit count and Play refuses one it has seen:
 
@@ -46,9 +47,13 @@ and the account is a new personal one.
 | --- | --- |
 | App name | `Shiftline` |
 | Package name | `io.github.wardawgmalvicious.shiftline`, which Play never lets you change |
+| Default language | English |
 | App or game | Game |
 | Free or paid | Free |
-| Category | Arcade |
+| Contact email | One you are willing to publish |
+
+The category, Arcade, comes later, under **Grow users > Store presence >
+Store settings**.
 
 ## Give Play the sideload key, before anyone installs
 
@@ -116,10 +121,14 @@ Made for playing in landscape.
 | Sign-in details | None needed: every part of the app is open |
 | Target age | 13 to 15, 16 to 17, and 18 and over |
 | Data safety: collects or shares user data | No |
+| Financial features | None: the form is required all the same |
+| Health apps | None: the form is required all the same |
 
 - **A target age under 13 brings in Google's
   [Families policy](https://support.google.com/googleplay/android-developer/answer/9867159)**,
-  so the table leaves those ages out. Anyone can still install the game.
+  so the table leaves those ages out. Google says 13 to 15 and 16 to 17
+  may also count as children in some countries: choose 18 and over alone
+  to stay clear of it. Anyone can still install the game.
 - **The saves are not "collected" data**: Google
   [does not count](https://support.google.com/googleplay/android-developer/answer/10787469)
   what an app keeps on the phone.
