@@ -30,6 +30,8 @@ public class MainActivity extends Activity {
     // A WebView scales text by the phone's font size, which a browser tab does
     // not: keep the layout the page was drawn and tested at.
     settings.setTextZoom(100);
+    // A watched demo runs for most of a minute with no touch.
+    web.setKeepScreenOn(true);
     setContentView(web);
 
     WindowInsetsController bars = getWindow().getInsetsController();
