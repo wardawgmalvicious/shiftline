@@ -24,7 +24,8 @@ const ALIAS = 'shiftline', PASS_ENV = 'SHIFTLINE_KEYSTORE_PASS';
 const EXE = process.platform === 'win32' ? '.exe' : '';
 const OUT = path.join(__dirname, 'out');
 const APK = path.join(OUT, 'shiftline.apk');
-const KEYSTORE = process.env.SHIFTLINE_KEYSTORE || path.join(os.homedir(), '.shiftline', 'release.p12');
+// Absolute, since the tools run from other folders than this script does.
+const KEYSTORE = path.resolve(process.env.SHIFTLINE_KEYSTORE || path.join(os.homedir(), '.shiftline', 'release.p12'));
 const JDK = process.env.JAVA_HOME || path.join(os.homedir(), 'Android', 'jdk-17');
 const SDK = process.env.ANDROID_HOME || path.join(os.homedir(), 'Android', 'Sdk');
 const ANDROID_JAR = path.join(SDK, 'platforms', PLATFORM, 'android.jar');
