@@ -18,6 +18,7 @@ public class MainActivity extends Activity {
 
   private WebView web;
 
+  @SuppressWarnings("deprecation") // setDecorFitsSystemWindows, needed below Android 15
   @Override
   protected void onCreate(Bundle state) {
     super.onCreate(state);
@@ -45,6 +46,9 @@ public class MainActivity extends Activity {
     web.setKeepScreenOn(true);
     setContentView(web);
 
+    // Android 13 and 14 pad the page clear of the cutout without this; from 15
+    // the page always gets the whole screen.
+    getWindow().setDecorFitsSystemWindows(false);
     WindowInsetsController bars = getWindow().getInsetsController();
     bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
     bars.hide(WindowInsets.Type.systemBars());
