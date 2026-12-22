@@ -335,6 +335,13 @@
     c.beginPath(); c.arc(x, y, r * 0.42, 0, 7); c.fillStyle = INK; c.fill();
     c.beginPath(); c.arc(x, y, r * 0.16, 0, 7); c.fillStyle = CORAL; c.fill();
   }
+  // The rail a moving blade slides on, from y0 to y1: it shows the player how far the blade travels.
+  function drawRail(c, x, y0, y1, u) {
+    c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1);
+    c.strokeStyle = INK; c.lineWidth = Math.max(3, u * 0.26); c.stroke();
+    c.strokeStyle = PAPER; c.lineWidth = Math.max(1, u * 0.07); c.setLineDash([u * 0.16, u * 0.24]); c.stroke();
+    c.setLineDash([]); c.lineCap = 'butt';
+  }
   function drawOrb(c, x, y, u, kind, t, used) {
     var col = ORBCOL[kind], pu = 0.5 + 0.06 * Math.sin(t * 7);
     c.globalAlpha = used ? 0.3 : 1; c.lineWidth = Math.max(1.5, u * 0.07);
@@ -451,7 +458,10 @@
     // other objects
     for (i = 0; i < L.objs.length; i++) {
       o = L.objs[i]; var ox = o.cx !== undefined ? o.cx : o.x; if (ox < c0 - 2 || ox > c1 + 2) continue;
-      if (o.k === 'saw') drawSaw(ctx, X(o.cx), Y(o.cy), o.r * U, t * 5);
+      if (o.k === 'saw') {
+        if (o.mv) drawRail(ctx, X(o.cx), Y(o.cy - SL.MOVE_A), Y(o.cy + SL.MOVE_A), U);
+        drawSaw(ctx, X(o.cx), Y(SL.sawY(o, S.tick)), o.r * U, t * 5);
+      }
       else if (o.k === 'orb') drawOrb(ctx, X(o.cx), Y(o.cy), U, o.kind, t, S.used[o.id]);
       else if (o.k === 'pad') drawPad(ctx, X(o.x), Y(o.y), U, o.kind, o.flip, S.used[o.id]);
       else if (o.k === 'coin') { if (!S.used[o.id]) drawCoin(ctx, X(o.cx), Y(o.cy), U, t); }
@@ -577,6 +587,7 @@
     secn('Hazards and pickups', [
       ['Spike', 'Light triangles end the run.', function (x, u) { x.beginPath(); spikePath(x, -u * 0.8, u * 0.7, u * 1.6, 1, false); x.fillStyle = PAPER; x.fill(); x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); }],
       ['Blade', 'Spinning discs end the run too.', function (x, u) { drawSaw(x, 0, 0, u, 0.3); }],
+      ['Moving blade', 'Slides up and down its rail. Watch which way it is headed.', function (x, u) { drawRail(x, 0, -u * 0.95, u * 0.95, u * 0.8); drawSaw(x, 0, -u * 0.35, u * 0.6, 0.3); }],
       ['Coin', 'Three per track, off the safe line. Kept when you finish.', function (x, u) { drawCoin(x, 0, 0, u * 2, 0.2); }]]);
   }
 

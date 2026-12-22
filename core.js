@@ -15,6 +15,9 @@ var SL = (function () {
   // their top edge, a's cut dropping to the right and z's climbing. A block is 1.
   var SLOPE_CH = { A: 2, Z: 3, a: 4, z: 5 };
   var G_CUBE = 100, JV = 20.9;
+  // A moving blade (J, j) slides up and down: MOVE_A blocks either side of its cell at a constant pace, MOVE_P ticks
+  // the round trip. Where it is depends on the tick alone, so it adds no state.
+  var MOVE_A = 2, MOVE_P = 480;
 
   function err(L, msg) { (L.errors = L.errors || []).push(msg); }
   function buildLevel(def) {
@@ -64,9 +67,13 @@ var SL = (function () {
     else if (ch === 'v') o = { k: 'spike', d: -1, x: x, y: y, x0: x + 0.36, x1: x + 0.64, y0: y + 0.4, y1: y + 1 };
     else if (ch === ',') o = { k: 'spike', d: 1, small: 1, x: x, y: y, x0: x + 0.38, x1: x + 0.62, y0: y, y1: y + 0.3 };
     else if (ch === ';') o = { k: 'spike', d: -1, small: 1, x: x, y: y, x0: x + 0.38, x1: x + 0.62, y0: y + 0.7, y1: y + 1 };
-    else if (ch === 'S' || ch === 's') {
-      var r = ch === 'S' ? 1.3 : 0.65;
+    else if (ch === 'S' || ch === 's' || ch === 'J' || ch === 'j') {
+      var r = ch === 'S' || ch === 'J' ? 1.3 : 0.65;
       o = { k: 'saw', cx: x + 0.5, cy: y + 0.5, r: r, hr: r * 0.8, x0: x + 0.5 - r, x1: x + 0.5 + r };
+      if (ch === 'J' || ch === 'j') {
+        o.mv = 1;
+        if (o.cy - MOVE_A < 0 || o.cy + MOVE_A > CEIL) err(L, 'moving blade at ' + x + ',' + y + ' leaves the corridor: its row must be ' + MOVE_A + ' to ' + (CEIL - MOVE_A - 1));
+      }
     } else if (ORB_CH[ch]) o = { k: 'orb', kind: ORB_CH[ch], cx: x + 0.5, cy: y + 0.5, id: L.nTrig++, x0: x - 0.1, x1: x + 1.1, y0: y - 0.1, y1: y + 1.1 };
     else if (PAD_CH[ch]) {
       var f = PAD_CH[ch][1];
@@ -187,9 +194,17 @@ var SL = (function () {
     ev(S, 'tp', x, y0, p.y);
   }
 
-  function hitsHazard(o, x, y, hh) {
+  // The height of blade o's centre at tick t. A moving blade leaves its cell upward at tick 0, turns MOVE_A above it,
+  // passes it again half a round trip in and turns MOVE_A below it. The hazard test and the renderer both read this,
+  // so the picture and the collision agree.
+  function sawY(o, t) {
+    if (!o.mv) return o.cy;
+    return o.cy + MOVE_A * (1 - Math.abs((t + MOVE_P / 4) % MOVE_P - MOVE_P / 2) / (MOVE_P / 4));
+  }
+
+  function hitsHazard(o, x, y, hh, t) {
     if (o.k === 'spike') return x + hh > o.x0 && x - hh < o.x1 && y + hh > o.y0 && y - hh < o.y1;
-    var dx = Math.max(Math.abs(x - o.cx) - hh, 0), dy = Math.max(Math.abs(y - o.cy) - hh, 0);
+    var dx = Math.max(Math.abs(x - o.cx) - hh, 0), dy = Math.max(Math.abs(y - sawY(o, t)) - hh, 0);
     return dx * dx + dy * dy < o.hr * o.hr;
   }
 
@@ -297,7 +312,7 @@ var SL = (function () {
       if (c < 0 || c >= L.W) continue; list = L.col[c];
       for (i = 0; i < list.length; i++) {
         o = list[i];
-        if ((o.k === 'spike' || o.k === 'saw') && hitsHazard(o, x, p.y, hh)) return die(S, o.k, pi);
+        if ((o.k === 'spike' || o.k === 'saw') && hitsHazard(o, x, p.y, hh, S.tick)) return die(S, o.k, pi);
       }
     }
   }
@@ -318,8 +333,8 @@ var SL = (function () {
     if (S.x >= L.endX) { S.done = true; ev(S, 'done'); }
   }
 
-  return { DT: DT, CEIL: CEIL, GH: GH, SPEEDS: SPEEDS, MODE_NAMES: MODE_NAMES, MODE_CH: MODE_CH, SPEED_CH: SPEED_CH,
+  return { DT: DT, CEIL: CEIL, GH: GH, MOVE_A: MOVE_A, SPEEDS: SPEEDS, MODE_NAMES: MODE_NAMES, MODE_CH: MODE_CH, SPEED_CH: SPEED_CH,
     CUBE: CUBE, SHIP: SHIP, BALL: BALL, UFO: UFO, WAVE: WAVE, ROBOT: ROBOT, SPIDER: SPIDER, SWING: SWING,
-    buildLevel: buildLevel, newState: newState, cloneState: cloneState, step: step };
+    buildLevel: buildLevel, newState: newState, cloneState: cloneState, step: step, sawY: sawY };
 })();
 if (typeof module !== 'undefined') module.exports = SL; // @node-only

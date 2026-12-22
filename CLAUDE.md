@@ -95,6 +95,7 @@ for each `c`, left to right.
 | `^` `v` | spike up, spike hanging |
 | `,` `;` | small spike up, small spike hanging |
 | `S` `s` | large blade, small blade |
+| `J` `j` | moving blade: large, small |
 | `$` | coin |
 | `y` `p` `r` `b` `g` `k` `d` | rings: yellow, pink, red, blue, green, black, dash |
 | `Y` `P` `R` `B` | floor pads: yellow, pink, red, blue |
@@ -144,6 +145,21 @@ cannot kill it. The zap stays instant (the owner's choice, 2026-12-08,
 crawler must time its tap around. When that was decided, both crawler
 sections held hazards only on the floor and on the block above, the
 zap's two ends, so testing the path instead would have changed no run.
+
+A moving blade, `J` or `j`, is the blade `S` or `s` sliding up and down
+(the owner's choices, 2026-12-22, #26: blades, up and down): two blocks
+either side of its cell at a constant pace, a round trip every 480
+ticks, leaving its cell upward at tick 0. `sawY()` in `core.js` gives
+its height from `S.tick` alone, and the hazard test and `render()` in
+`ui.js` both read it, so the picture and the collision agree and a
+mover adds no state field. It never leaves its columns, so `L.col`
+lists it as it does a fixed blade. Its row must be 2 to 7, which keeps
+its centre in the corridor; any other row is a parse error that fails
+`npm run verify`. Every speed and size gate spans the corridor, so a
+player reaches a column on the same tick in every attempt and finds
+the mover at the same height: to change that height, move the blade a
+column, which is 240 ticks divided by the speed in blocks a second,
+about 19 at double speed. `ui.js` draws the rail it slides on.
 
 A colour trigger `c` changes drawing alone: the background eases to its
 hue as the player nears its column, as it does at a section's start. It
