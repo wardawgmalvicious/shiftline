@@ -60,21 +60,41 @@ Store settings**.
 A phone updates an app only from the same key, so a copy installed from
 Play before this step can never take a later update.
 
-1. In **Test and release > Testing > Internal testing**, make a release
-   and upload `shiftline.aab`. Invite nobody yet.
+1. In **Test and release > Testing > Internal testing**, make a release.
+   **Change the key before you upload a bundle to it**: after a change,
+   Google says,
+   [an uploaded version cannot be used](https://support.google.com/googleplay/android-developer/answer/9859348)
+   and has to be uploaded again (read 2026-12-23). Invite nobody yet.
 2. On the **Play app signing** page, choose **Change key**, then to
    provide a copy of your own key, and follow the page's steps. It gives
    you Google's PEPK tool, which encrypts the key for the upload. The key
    is `~/.shiftline/release.p12`, its alias `shiftline`.
    [Google allows this](https://support.google.com/googleplay/android-developer/answer/9842756)
    only until the first open test or production release.
-3. **Try it on one phone first**, on Android 17 if you can, since Google
+3. **Turn down the release page's app bundle enhancements**, which the
+   next section covers, then upload `shiftline.aab`. If Play says its
+   build number is taken, commit something, then build again.
+4. **Try it on one phone first**, on Android 17 if you can, since Google
    may sign the app for those with a newer kind of key as well. With the
    sideloaded app on it (`README.md`, "Android app") and some of a track
    cleared, install from the internal test's link, from a bundle built
    after that APK. The app should update and keep the progress. Google's
    page does not promise this, so if the phone refuses, stop and find out
    why before you invite anyone.
+
+## App bundle enhancements
+
+Play offers these on the release page, and Shiftline takes none of them.
+What each does is from Google's pages, read 2026-12-23.
+
+| Offer | Answer | Why |
+| --- | --- | --- |
+| [App strings translation](https://support.google.com/googleplay/android-developer/answer/9844778) | Skip | It translates `strings.xml`, which the app does not have: its text is in the page |
+| [Play Games Sidekick](https://developer.android.com/games/pgs/play-games-sidekick) | Off | It lays a button, videos and Play offers over a game played by tapping anywhere, and the listing says no ads |
+| [Automatic protection](https://support.google.com/googleplay/android-developer/answer/10183279) | Off | It adds Google's checks to the app, which can stop it running or send the player to Google Play |
+
+**Sidekick can stay on for later uploads**: see that it is off under
+**Test and release > Advanced settings > Play Games Sidekick** too.
 
 ## Store listing
 
