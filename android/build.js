@@ -93,10 +93,21 @@ function policy() {
   return '<div class="gsec">\n' + main[1].replace(/<a\b[^>]*>|<\/a>/g, '').replace(/<(\/?)h1>/g, '<$1h3>').replace(/<p>/g, '<p class="note">') + '</div>\n';
 }
 
+// The version the phone's settings show, naming the commit the app was built from.
+function versionName() {
+  return version + '+' + git('rev-parse', '--short', 'HEAD') + (git('status', '--porcelain') ? '-edited' : '');
+}
+
+// It is in a corner of the title too, so a tester can say which build they
+// have. Far enough in to clear a screen's rounded corner, and gone while the
+// colours are open, which reach it on a small phone.
+const VERSION_CSS = '#ver{position:absolute;right:calc(28px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));margin:0;font-size:12px;opacity:.75}\n'
+  + '#menu:has(#swatches:not(.hidden)) #ver{display:none}\n';
+
 // build.js's page with its web fonts inlined, since the app may not use the
-// network, the privacy policy at the foot of its Field guide and androidBack().
-// The game's scripts stay byte-identical.
-async function androidPage() {
+// network, the version on its title, the privacy policy at the foot of its
+// Field guide and androidBack(). The game's scripts stay byte-identical.
+async function androidPage(name = versionName()) {
   const html = build();
   const links = /<link rel="preconnect"[^>]*>\n<link href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)" rel="stylesheet">/.exec(html);
   if (!links) throw new Error('index.html no longer links its Google Fonts stylesheet as this build expects');
@@ -109,8 +120,12 @@ async function androidPage() {
   files.forEach((url, i) => { css = css.replace(url, () => 'data:font/ttf;base64,' + bytes[i].toString('base64')); });
   const guide = '<div id="gbody"></div>\n';
   if (html.split(guide).length !== 2) throw new Error('index.html has no one Field guide to put the privacy policy in');
+  const menuEnd = '</div>\n\n<div id="tracks"';
+  if (html.split(menuEnd).length !== 2) throw new Error('index.html has no title screen just before its track select to put the version in');
   // The app is always full screen, so it needs no button for it.
-  const page = html.replace(links[0], () => '<style>\n' + css + '#bfull{display:none!important}\n</style>').replace(guide, () => guide + policy()).replace('</body>', () => BACK + '</body>');
+  const page = html.replace(links[0], () => '<style>\n' + css + '#bfull{display:none!important}\n' + VERSION_CSS + '</style>')
+    .replace(menuEnd, () => '  <p id="ver">Version ' + name + '</p>\n' + menuEnd)
+    .replace(guide, () => guide + policy()).replace('</body>', () => BACK + '</body>');
   const url = /https?:\/\/[^\s"')]+/.exec(page);
   if (url) throw new Error('the app has no network, but its page names ' + url[0]);
   if (!page.includes(BACK)) throw new Error('index.html has no </body> to put androidBack() before');
@@ -127,11 +142,10 @@ async function compileApp(bundle, key) {
 
   // Android refuses an update whose versionCode is lower than the installed
   // one's, and the commit count only rises along main.
-  const versionCode = git('rev-list', '--count', 'HEAD');
-  const versionName = version + '+' + git('rev-parse', '--short', 'HEAD') + (git('status', '--porcelain') ? '-edited' : '');
+  const versionCode = git('rev-list', '--count', 'HEAD'), name = versionName();
 
   // The page needs the network for its fonts: fail before clearing the last build.
-  const page = await androidPage();
+  const page = await androidPage(name);
   fs.rmSync(WORK, { recursive: true, force: true });
   const res = path.join(WORK, 'res'), assets = path.join(WORK, 'assets'), gen = path.join(WORK, 'gen'), classes = path.join(WORK, 'classes');
   fs.cpSync(path.join(__dirname, 'res'), res, { recursive: true });
@@ -143,13 +157,13 @@ async function compileApp(bundle, key) {
   run(tool('aapt2' + EXE), ['compile', '--dir', res, '-o', resZip]);
   run(tool('aapt2' + EXE), ['link', ...(bundle ? ['--proto-format'] : []), '-o', linked, '-I', ANDROID_JAR,
     '--manifest', path.join(__dirname, 'AndroidManifest.xml'), '-A', assets, '--java', gen,
-    '--min-sdk-version', MIN_SDK, '--target-sdk-version', TARGET_SDK, '--version-code', versionCode, '--version-name', versionName, resZip]);
+    '--min-sdk-version', MIN_SDK, '--target-sdk-version', TARGET_SDK, '--version-code', versionCode, '--version-name', name, resZip]);
   const pkg = path.join('io', 'github', 'wardawgmalvicious', 'shiftline');
   run(jdk('javac'), ['-Xlint:all', '-Werror', '--release', '11', '-encoding', 'UTF-8', '-classpath', ANDROID_JAR, '-d', classes,
     path.join(__dirname, 'MainActivity.java'), path.join(gen, pkg, 'R.java')]);
   const compiled = fs.readdirSync(path.join(classes, pkg)).map((f) => path.join(classes, pkg, f));
   run(jdk('java'), ['-cp', tool('lib', 'd8.jar'), 'com.android.tools.r8.D8', '--release', '--lib', ANDROID_JAR, '--min-api', MIN_SDK, '--output', WORK, ...compiled]);
-  return { linked, version: versionName + ' (' + versionCode + ')' };
+  return { linked, version: name + ' (' + versionCode + ')' };
 }
 
 function built(file, version) {

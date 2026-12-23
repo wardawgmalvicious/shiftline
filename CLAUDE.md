@@ -73,9 +73,10 @@ smoke test already run the code. Adding one is the owner's call.
    with its fonts inlined, since the app has no network permission, and
    `androidBack()` added, which maps the phone's Back to the page's
    Escape key by the ids of its screens. A new screen Escape does not
-   leave needs a line there. It also puts `web/privacy.html`'s text at
-   the foot of the Field guide, since Google Play wants the policy inside
-   the app: a change to what the game saves or sends changes that file.
+   leave needs a line there. It also puts the version in a corner of the
+   title, and `web/privacy.html`'s text at the foot of the Field guide,
+   since Google Play wants the policy inside the app: a change to what
+   the game saves or sends changes that file.
    Never commit a signing key, and never change the app's package name
    or the URL its page loads from: either one loses every player's saves.
 5. **The game is original work**: own name, art, levels and synthesized
