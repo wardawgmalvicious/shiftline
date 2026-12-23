@@ -1,11 +1,11 @@
 # Listing Shiftline on Google Play
 
 What to paste, upload and answer in Play Console, in the order it asks.
-The steps down to the update on one phone were run on the owner's account
-on 2026-12-23. The rest has not been yet: it comes from Google's help
-pages, read 2026-12-22 and linked where used. The owner's choices are from the same day (#33): the app keeps its
-ID, `io.github.wardawgmalvicious.shiftline`, Play gets the sideload key,
-and the account is a new personal one.
+Everything down to the closed test was run on the owner's account on
+2026-12-23. The rest comes from Google's help pages, read 2026-12-22 and
+linked where used. The owner's choices are from the same day (#33): the
+app keeps its ID, `io.github.wardawgmalvicious.shiftline`, Play gets the
+sideload key, and the account is a new personal one.
 
 ## Before the first upload
 
@@ -142,6 +142,8 @@ Made for playing in landscape.
 | Sign-in details | None needed: every part of the app is open |
 | Target age | 13 to 15, 16 to 17, and 18 and over |
 | Data safety: collects or shares user data | No |
+| Advertising ID | No: the app has no ad code and asks for no permission |
+| Government app | No |
 | Financial features | None: the form is required all the same |
 | Health apps | None: the form is required all the same |
 
@@ -153,12 +155,33 @@ Made for playing in landscape.
 - **The saves are not "collected" data**: Google
   [does not count](https://support.google.com/googleplay/android-developer/answer/10787469)
   what an app keeps on the phone.
-- **Content rating** is a questionnaire. Answer it from the game: abstract
-  shapes, no people, blood, gambling, chat, purchases or shared location.
-  A crash bursts the player's shape into squares.
+- **Content rating** is a questionnaire, and its contact email goes to the
+  rating authorities. Its answers are below.
 - **The policy also has to be inside the app**. It is at the foot of the
   Field guide, put there by `android/build.js` from `web/privacy.html`,
   so change the wording only in that file.
+
+### Content rating
+
+**Violence is a yes, though the game has no people or blood.** Google
+[counts](https://support.google.com/googleplay/android-developer/answer/11066426)
+avoiding deliberate hazards, and a crash on a spike or blade bursts the
+player's shape into squares.
+
+| Question | Answer |
+| --- | --- |
+| Category | Game |
+| Violence, blood or gory images | Yes: against anything other than humans |
+| Setting | Fantastical |
+| Pixelated or childlike style | No |
+| Reactions to violence | Unrealistic |
+| How it is presented | Often, from a distant perspective |
+| Blood or gore | None |
+| Every other question | No |
+
+These gave Everyone in North America, PEGI 7 in Europe and 7+ in most
+other countries (2026-12-23). Answer again if a change to the game changes
+an answer.
 
 ## The closed test
 
