@@ -181,7 +181,8 @@ machine:
 Google's docs say the SDK's own `aapt2` cannot make a bundle. The one in
 `build-tools/36.0.0` can: on 2026-12-22 bundletool accepted the bundle,
 and the APK it made from it had the same page, code and icon as
-`npm run apk`'s. No bundle has been uploaded to Google Play yet.
+`npm run apk`'s. Google Play took build 126 on 2026-12-23, and its
+internal test updated a sideloaded copy, saves kept.
 
 Checked on 2026-12-22 without a phone: the APK's signature and
 alignment, and its page played with the network off in a desktop

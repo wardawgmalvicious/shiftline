@@ -1,9 +1,9 @@
 # Listing Shiftline on Google Play
 
 What to paste, upload and answer in Play Console, in the order it asks.
-Nothing here has been run against a real Play account yet: the steps and
-rules come from Google's help pages, read 2026-12-22 and linked where
-used. The owner's choices are from the same day (#33): the app keeps its
+The steps down to the update on one phone were run on the owner's account
+on 2026-12-23. The rest has not been yet: it comes from Google's help
+pages, read 2026-12-22 and linked where used. The owner's choices are from the same day (#33): the app keeps its
 ID, `io.github.wardawgmalvicious.shiftline`, Play gets the sideload key,
 and the account is a new personal one.
 
@@ -68,19 +68,20 @@ Play before this step can never take a later update.
 2. On the **Play app signing** page, choose **Change key**, then to
    provide a copy of your own key, and follow the page's steps. It gives
    you Google's PEPK tool, which encrypts the key for the upload. The key
-   is `~/.shiftline/release.p12`, its alias `shiftline`.
+   is `~/.shiftline/release.p12`, its alias `shiftline`. Give the page's
+   optional last step the certificate of `upload.p12`, not a new key.
    [Google allows this](https://support.google.com/googleplay/android-developer/answer/9842756)
    only until the first open test or production release.
 3. **Turn down the release page's app bundle enhancements**, which the
    next section covers, then upload `shiftline.aab`. If Play says its
    build number is taken, commit something, then build again.
-4. **Try it on one phone first**, on Android 17 if you can, since Google
-   may sign the app for those with a newer kind of key as well. With the
-   sideloaded app on it (`README.md`, "Android app") and some of a track
-   cleared, install from the internal test's link, from a bundle built
-   after that APK. The app should update and keep the progress. Google's
-   page does not promise this, so if the phone refuses, stop and find out
-   why before you invite anyone.
+4. **Try it on one phone first**. With the sideloaded app on it
+   (`README.md`, "Android app") and some of a track cleared, install from
+   the internal test's link, from a bundle built after that APK. The app
+   should update and keep the progress, as build 126 did on the owner's
+   phone (2026-12-23). Google's page does not promise this, so if a phone
+   refuses, stop and find out why before you invite anyone. The version in
+   the corner of the title says which build it has.
 
 ## App bundle enhancements
 
