@@ -61,6 +61,13 @@ var SL_LEVELS = (function () {
     sec(76, 320, { 1: '62', 0: '^12-41 ^49-53 ^62-67', 2: 'y14 p18 r21 R48 y64', 6: 'b25', 9: 'v33-34 v43-58', 7: 'p31 b40', 5: '$33', '0-1': '#42-48' }, [[4, 5, 'ONE TAP PER RING']]),
     sec(92, [205, 40], { 1: '72', 0: 'B10 ^13-18 ^35 B42 ^45-50 ^67-68 R74 ^76-80', 9: 'v19 426 v29-34 v51-52 458 v61-66', 5: 'c58' }, [[4, 5, 'RIPTIDE']])
   ] };
-  return [L1, L2, L3, L4];
+  // A prototype track for trying the Spring form, not a finished one. On flat ground at this speed a low hop is 50
+  // ticks and 13/6 of a block, and a high bounce left untrimmed twice both. At 144 beats a minute that is one beat.
+  var L5 = { name: 'Spring Test', tag: 'Easy', bpm: 144, root: 43, prog: [0, 5, 3, 4], lead: 'triangle', mode0: 8, sections: [
+    sec(70, 200, { 0: '^20 ^33 ^46-47', 2: '$52' }, [[2, 5, 'LET GO: LOW HOP'], [14, 5, 'HOLD: HIGH BOUNCE'], [36, 5, 'LET GO EARLY: SHORTER']]),
+    sec(70, 95, { 0: ',17 ,19 ^30-32 #42-47 ^58', 1: '^45', 2: 'v13-22 $26' }, [[4, 6, 'STAY LOW UNDER SPIKES'], [36, 5, 'BOUNCE UP ONTO BLOCKS']]),
+    sec(76, 300, { 1: 'F4 D44', 9: 'v17 v29-30', 7: '$36', 0: 'Y54 ^56-58' }, [[6, 5, 'CEILINGS BOUNCE TOO'], [47, 4, 'LAND ON THE PAD']])
+  ] };
+  return [L1, L2, L3, L4, L5];
 })();
 if (typeof module !== 'undefined') module.exports = SL_LEVELS; // @node-only
