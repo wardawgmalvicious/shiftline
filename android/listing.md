@@ -102,18 +102,18 @@ What each does is from Google's pages, read 2026-12-23.
 **Short description** (80 characters at most):
 
 ```text
-One button, nine forms, five tracks. A musical auto-runner that plays offline.
+One button, ten forms, six tracks. A musical auto-runner that plays offline.
 ```
 
 **Full description** (4,000 at most):
 
 ```text
-Shiftline is a one-button auto-runner. Tap or hold anywhere to jump, fly, flip, bounce and zap through five tracks set to their own synthesized music.
+Shiftline is a one-button auto-runner. Tap or hold anywhere to jump, fly, flip, bounce, float and zap through six tracks set to their own synthesized music.
 
-The gates change what you are, so the same tap never means the same thing for long. A cube jumps. A rocket climbs while you hold. A wheel rolls onto the ceiling, a wave dives, a crawler zaps straight across the gap, a spring never stops bouncing. Other gates change your speed, your size and which way is down, mirror the track, or add an upside-down twin that copies every tap.
+The gates change what you are, so the same tap never means the same thing for long. A cube jumps. A rocket climbs while you hold. A wheel rolls onto the ceiling, a wave dives, a crawler zaps straight across the gap, a spring never stops bouncing, a parasol floats down for as long as you hold. Other gates change your speed, your size and which way is down, mirror the track, or add an upside-down twin that copies every tap.
 
-FIVE TRACKS
-First Light, Overclock, Kaleidoscope, Undertow and Rebound, from easy to expert. Each has three coins hidden off the safe line.
+SIX TRACKS
+First Light, Overclock, Kaleidoscope, Undertow, Rebound and Hangtime, from easy to expert. Each has three coins hidden off the safe line.
 
 LEARN A TRACK
 Practice mode drops checkpoints as you go, and lets you place your own. Or watch a full clear, every coin included, to see how it is done.

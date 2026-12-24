@@ -1,7 +1,7 @@
 {
   "name": "Shiftline",
   "short_name": "Shiftline",
-  "description": "A one-button auto-runner: nine forms, five tracks, synthesized music.",
+  "description": "A one-button auto-runner: ten forms, six tracks, synthesized music.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

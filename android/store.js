@@ -23,7 +23,7 @@ const SHOTS = [['rocket', 3, 300], ['rings', 3, 380], ['twin', 2, 190], ['wave',
 const FEATURE = [0, 60];
 const TITLE = `<div style="position:fixed;inset:108px 0 auto;text-align:center">
 <h1 style="font-size:96px">SHIFT<span>LINE</span></h1>
-<p style="margin:20px 0 0;font-size:30px;font-weight:700;letter-spacing:.04em">One button. Nine forms.</p></div>`;
+<p style="margin:20px 0 0;font-size:30px;font-weight:700;letter-spacing:.04em">One button. Ten forms.</p></div>`;
 
 // Plays the demo up to the column on a clock of its own, frame by frame, with
 // seeded sparks and this machine's reduced-motion setting ignored, so the same
