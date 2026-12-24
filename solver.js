@@ -41,7 +41,7 @@ function solve(L, { K, phase = 0, pad = 0, needCoins = false, maxNodes = Infinit
     if (S.dead) { if (S.x > best) { best = S.x; cause = S.cause; bestMode = S.P[0].mode; } continue; }
     const k = key(S); if (seen.has(k)) continue; seen.add(k);
     const m = S.P[0].mode;
-    stack.push({ S, next: 0, order: (m === SL.SHIP || m === SL.WAVE) ? (S.hold ? [true, false] : [false, true]) : [false, true] });
+    stack.push({ S, next: 0, order: (m === SL.SHIP || m === SL.WAVE || m === SL.PARASOL) ? (S.hold ? [true, false] : [false, true]) : [false, true] });
     if (nodes > maxNodes) break;
   }
   return { ok: false, best, cause, nodes, mode: SL.MODE_NAMES[bestMode] };
