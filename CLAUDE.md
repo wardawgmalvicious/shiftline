@@ -16,7 +16,7 @@ Chromium or Edge.
 | `npm run verify` | `solve.js`: a header and five lines per track; the five must say `OK`. `node solve.js 1` runs one track by 0-based index (`1` is the second). |
 | `npm run demos` | `mkdemo.js` regenerates `demos.js`; every track must print `DONE coins=7`. On failure it leaves `demos.js` untouched. |
 | `npm run diag` | Prints where no input and always-hold end on every track. It asserts nothing, always exits 0, and `npm test` does not run it: read its output. |
-| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser, then serves `dist/` on localhost: thirteen lines, each must say `OK`, one of them the menus by key and swipe, one the canvas under reduced motion, one a run with `localStorage` refused, two the web app installable and played offline. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. Its `web offline` line needs fonts.googleapis.com, so it fails with no network. `smoke.js` names the fonts `shell.html` loads: change both together. |
+| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser, then serves `dist/` on localhost: fourteen lines, each must say `OK`, one of them the menus by key and swipe, one the canvas under reduced motion, one a run with `localStorage` refused, two the web app installable and played offline. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. Its `web offline` line needs fonts.googleapis.com, so it fails with no network. `smoke.js` names the fonts `shell.html` loads: change both together. |
 | `npm run apk` | `android/build.js` builds and signs `android/out/shiftline.apk` (ignored by git), the page in a WebView. Needs a JDK, the Android SDK, a signing key and a network: `README.md`, "Android app". `npm test` and CI do not run it, so run it after a change to `android/`, or to `shell.html`'s font links or element ids. `npm run apk:key` makes the key, once. |
 | `npm run aab` | The same app as `android/out/shiftline.aab`, the bundle Google Play takes, signed with a key of its own that `npm run aab:key` makes, once. Needs bundletool too. A release is the `release-android` skill's, which only the owner starts, by typing `/release-android`: it refuses a `main` that is not pushed, takes the key's password from Proton Pass and checks the bundle. Never build one to upload unasked. |
 | `npm run store` | `android/store.js` draws the Play listing's images into `android/out/store/` in a headless browser: run it after a change to how the game looks. `android/listing.md` holds the listing's text and the steps in Play Console. |
@@ -45,8 +45,8 @@ smoke test already run the code. Adding one is the owner's call.
    created in `newState()` or `newPlayer()`: `checkstate.js` walks real
    runs and refuses a field first set mid-run.
 3. **Any change to `core.js` or `levels.js` invalidates `demos.js`.** Run
-   `npm run demos`, then `npm test`, and do not ship unless all 20
-   verifier lines are `OK` and all four demos print `DONE coins=7`.
+   `npm run demos`, then `npm test`, and do not ship unless all 25
+   verifier lines are `OK` and all five demos print `DONE coins=7`.
 4. **The deliverable is one self-contained `index.html`.** It keeps the
    rules of the claude.ai artifact host it was first published on:
    scripts inline or from cdnjs, jsdelivr or unpkg only;
@@ -114,7 +114,7 @@ for each `c`, left to right.
 | `y` `p` `r` `b` `g` `k` `d` | rings: yellow, pink, red, blue, green, black, dash |
 | `Y` `P` `R` `B` | floor pads: yellow, pink, red, blue |
 | `1` `2` `3` `4` | ceiling pads: yellow, pink, red, blue |
-| `C` `H` `O` `U` `W` `M` `X` `G` | form gates: cube, rocket, wheel, saucer, wave, mech, crawler, glider |
+| `C` `H` `O` `U` `W` `M` `X` `G` `L` | form gates: cube, rocket, wheel, saucer, wave, mech, crawler, glider, spring |
 | `D` `F` | gravity normal, gravity flipped |
 | `5` `6` `7` `8` `9` | speed gates: half, normal, double, triple, warp |
 | `m` `n` | mini, full size |
@@ -166,6 +166,22 @@ cannot kill it. The zap stays instant (the owner's choice, 2026-12-08,
 crawler must time its tap around. When that was decided, both crawler
 sections held hazards only on the floor and on the block above, the
 zap's two ends, so testing the path instead would have changed no run.
+
+The Spring, gate `L`, never rests (the owner's choices, 2026-12-23:
+this form out of four movement ideas, then the cut-short rule after
+playing it with and without). It bounces the tick after it lands, at
+the cube's jump with the button down and half that pace with it up: a
+low hop is 50 ticks and a high bounce 100, at every speed. Letting go
+within about 25 ticks of leaving the ground, while a high bounce still
+climbs faster than a low hop leaves, trims it to that pace. `p.rt`, the
+mech's timer, marks a high bounce not yet trimmed, and a ring, a pad
+and a form gate clear it, so the form adds no state field. Whole
+bounces from one start land on one grid of points. A climb fixes the
+start: a low hop leaves no faster than a climb at normal speed or
+above, so with the button up the Spring rides a slope to its top and is
+thrown from there, as a cube whose jump is too slow does. Rebound is
+built on that grid, as the comment above it in `levels.js` says: move a
+hazard there and check its phrase clears with whole bounces again.
 
 A moving blade, `J` or `j`, is the blade `S` or `s` sliding up and down
 (the owner's choices, 2026-12-22, #26: blades, up and down): two blocks
