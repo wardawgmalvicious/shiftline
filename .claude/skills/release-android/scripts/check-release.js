@@ -172,10 +172,11 @@ function after(p) {
   let verified;
   try { verified = run(p.jdk('jarsigner'), ['-verify', p.aab]); } catch (e) { verified = firstLine(e); }
   check('signature', /^jar verified\.$/m.test(verified), /^jar verified\.$/m.test(verified) ? 'jarsigner verified it' : 'jarsigner says: ' + (verified.split(/\r?\n/).find((l) => l.trim()) || 'nothing'));
-  let cert;
-  try { cert = run(p.jdk('keytool'), ['-printcert', '-jarfile', p.aab]); } catch (e) { cert = ''; }
+  let cert = '', unread = '';
+  try { cert = run(p.jdk('keytool'), ['-printcert', '-jarfile', p.aab]); } catch (e) { unread = firstLine(e); }
   const signers = cert.split(/^Signer #\d+:/m).length - 1, sha = /SHA256: ([0-9A-F:]+)/.exec(cert);
-  check('signer', signers === 1 && !!sha, signers === 1 && sha ? 'one certificate, SHA-256 ' + sha[1] : 'keytool read ' + signers + ' signer(s) and ' + (sha ? 'a' : 'no') + ' SHA-256 fingerprint');
+  check('signer', signers === 1 && !!sha, unread ? 'keytool could not read it: ' + unread
+    : signers === 1 && sha ? 'one certificate, SHA-256 ' + sha[1] : 'keytool read ' + signers + ' signer(s) and ' + (sha ? 'a' : 'no') + ' SHA-256 fingerprint');
   console.log('RESULT: ' + (failed ? 'STOP, ' + failed + ' of ' + checks + ' checks failed: this bundle is not the release'
     : 'OK, the bundle is build ' + want.code + ', version ' + want.name + ', signed and whole: the upload is the owner\'s'));
 }
