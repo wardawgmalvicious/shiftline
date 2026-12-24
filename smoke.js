@@ -190,6 +190,15 @@ const READ = `const G = window.__SL.G, S = G.S, was = window.__was, $ = (id) => 
 const STATE = `'mode=' + G.mode + ' track=' + G.li + ' attempts=' + G.attempts + ' paused=' + G.paused + ' hold=' + G.hold + ' dead=' + S.dead + ' x=' + S.x.toFixed(1)
   + ' checkpoints=' + G.cps.length + ' sound=' + sound + ' screens=' + ['menu', 'tracks', 'hud', 'pracrow', 'pause', 'done', 'guide'].filter(shown).join('+') + ' hidden=' + document.hidden`;
 
+// A narrow phone held sideways, where the player stands about as far left as on
+// any, and where ui.js's resize() puts a grounded player on it: its width, left
+// edge and floor line. The body pixels counted there show the figures still hold.
+const PHONE = { width: 667, height: 375, deviceScaleFactor: 1, mobile: true };
+const PLAYER = `(() => { const u = Math.min(innerHeight / 12.4, innerWidth / 14), floor = Math.round(innerHeight / 2 + 5 * u),
+  anchor = Math.max(3.2, Math.min(innerWidth / u * 0.3, 8)); return { u, left: anchor * u - u / 2, floor }; })()`;
+const CUBE = `(() => { const p = ${PLAYER}, d = $('cv').getContext('2d').getImageData(Math.round(p.left), Math.round(p.floor - p.u), Math.round(p.u), Math.round(p.u)).data;
+  let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 197 && d[i + 2] === 49) n++; return n / (d.length / 4); })()`;
+
 function connect(url) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url), pending = new Map(), handlers = [];
@@ -491,8 +500,13 @@ async function run(cdp, errors) {
     ['a death goes back to the checkpoint', () => skipTo(SPIKE - 2), `G.attempts === 2 && text('att') === 'Practice 2'`, `G.cps.length === 1 && S !== G.cps[0].S && !S.dead && S.x >= 20 && S.x < ${SPIKE - 2}`],
     ['Undo checkpoint takes the last one', () => press('bcpx'), 'G.cps.length === 0'],
     ['a death with no checkpoint goes back to the start', () => skipTo(SPIKE - 2), 'G.attempts === 3', 'S.x < 20'],
-  ]);
-  line('practice', !practiceWrong, practiceWrong || 'checkpoints drop, undo and bring a run back');
+    ['on a phone held sideways neither button covers the player',
+      async () => { await send('Emulation.setDeviceMetricsOverride', PHONE); await startOn('prac', FLAT); },
+      `innerWidth === ${PHONE.width} && G.practice && shown('pracrow') && ${CUBE} > 0.2`,
+      `['bcp', 'bcpx'].every((id) => $(id).getBoundingClientRect().right <= ${PLAYER}.left)`],
+  ], `'buttons end at ' + ['bcp', 'bcpx'].map((id) => Math.round($(id).getBoundingClientRect().right)) + ', player starts at ' + Math.round(${PLAYER}.left)`);
+  await send('Emulation.clearDeviceMetricsOverride');
+  line('practice', !practiceWrong, practiceWrong || 'checkpoints drop, undo and bring a run back, their buttons clear of the player on a phone held sideways');
 
   // The demo's own presses up to the end of the track, then its finish line on
   // the frame loop, past every hazard, so the finish is handled as a player's is.

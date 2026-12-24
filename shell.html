@@ -33,6 +33,9 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 #att{font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.9;white-space:nowrap}
 .hbtn{pointer-events:auto;min-width:44px;height:44px;padding:0 12px;border:2px solid var(--paper);background:var(--ink);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
 .hbtn:active{background:var(--coral)}
+/* Practice's two buttons, as icons: narrow enough to end left of the player on a phone held sideways. */
+#hud #pracrow{gap:6px}
+#pracrow .hbtn{width:44px;padding:0;display:grid;place-items:center}
 #toast{align-self:center;font-family:var(--display);font-size:clamp(14px,3.4vw,24px);letter-spacing:.12em;background:var(--paper);color:var(--ink);padding:6px 14px 4px;opacity:0;transition:opacity .2s;margin-top:6px}
 #toast.on{opacity:1}
 #demotag{align-self:center;font-weight:700;letter-spacing:.14em;font-size:12px;background:var(--coral);color:var(--ink);padding:4px 10px}
@@ -76,7 +79,7 @@ h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-heigh
 /* 8.4% of the card's width holds a 12-letter name on one line. */
 .card .name{font-family:var(--display);font-size:clamp(15px,8.4cqi,44px);line-height:1.05;overflow-wrap:anywhere}
 .arrow{z-index:1;grid-row:1;width:44px;height:64px;padding:0;border:2px solid var(--paper);background:var(--ink);display:grid;place-items:center}
-.arrow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3}
+.arrow svg,#pracrow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3}
 .arrow:active{background:var(--coral)}
 #tprev{grid-column:1}
 #tnext{grid-column:3}
@@ -153,8 +156,8 @@ h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-heigh
     <div class="row hidden" id="demorow" style="justify-content:center"><div id="demotag">DEMO RUN. TAP TO STOP</div></div>
   </div>
   <div class="row hidden" id="pracrow">
-    <button class="hbtn" id="bcp">Drop checkpoint</button>
-    <button class="hbtn" id="bcpx">Undo checkpoint</button>
+    <button class="hbtn" id="bcp" aria-label="Drop checkpoint"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+    <button class="hbtn" id="bcpx" aria-label="Undo checkpoint"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
   </div>
 </div>
 
