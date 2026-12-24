@@ -178,6 +178,15 @@ machine:
   makes at `~/.shiftline/upload.p12`, or where
   `SHIFTLINE_UPLOAD_KEYSTORE` says.
 
+A build asks for its key's password, unless a variable holds it:
+`SHIFTLINE_UPLOAD_KEYSTORE_PASS` for the bundle, `SHIFTLINE_KEYSTORE_PASS`
+for the APK. The build then hands the signing tool the variable's name,
+never its value. A release is built that way by the `release-android`
+skill, typed as `/release-android` in a Claude Code session: it refuses
+a `main` that is not pushed, has Proton Pass fill the variable for the
+one build command, and checks the bundle it made
+([its steps](.claude/skills/release-android/SKILL.md)).
+
 Google's docs say the SDK's own `aapt2` cannot make a bundle. The one in
 `build-tools/36.0.0` can: on 2026-12-22 bundletool accepted the bundle,
 and the APK it made from it had the same page, code and icon as

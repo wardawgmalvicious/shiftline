@@ -206,6 +206,22 @@ less.
 
 ## Each update
 
-Push to `main`, then run `npm run aab` and upload the new bundle. Run
-`npm run store` too if the game looks different, and read
+Type `/release-android` in a Claude Code session in the main checkout.
+The skill, `.claude/skills/release-android/SKILL.md`, takes a pushed
+`main` to a checked `android/out/shiftline.aab`, the upload key's
+password coming from Proton Pass, and stops there. By hand that is
+`npm test`, then `npm run aab`, on a `main` with nothing uncommitted and
+nothing left to push. Then, in Play Console:
+
+1. Under **Test and release > Testing > Internal testing**, make a
+   release, turn down its app bundle enhancements as above, and upload
+   the bundle. **Play refuses a build number it has seen, even from an
+   upload that was never released**, as it did build 125 (2026-12-23):
+   commit something, push, and build again.
+2. Read the warnings. "No deobfuscation file" can be ignored.
+3. Publish. An internal release had no review step (2026-12-23).
+4. Update the app on a phone, and read the version in the corner of its
+   title.
+
+Run `npm run store` too if the game looks different, and read
 `web/privacy.html` again if what the app saves or sends has changed.
