@@ -582,12 +582,17 @@
   function buildCards() {
     var box = $('cards'), dots = $('dots'); box.innerHTML = ''; dots.innerHTML = '';
     LV.forEach(function (L, i) {
-      var n = 0, k; for (k = 0; k < 3; k++) if (store.coins[i] & (1 << k)) n++;
+      /* A dot for each coin in its place, filled where the save has it: a coin missed leaves its own gap. */
+      var marks = '', kept = [], k;
+      for (k = 0; k < 3; k++) {
+        if (store.coins[i] & (1 << k)) { marks += '●'; kept.push(['first', 'second', 'third'][k]); } else marks += '○';
+      }
+      var said = kept.length + ' of 3 coins' + (kept.length ? ': ' + kept.join(', ').replace(/, (?=\w+$)/, ' and ') : '');
       var d = document.createElement('div'); d.className = 'card';
       d.innerHTML = '<div class="meta"><span class="num">TRACK 0' + (i + 1) + '</span>' + difficulty(L.def.tag) + '</div>' +
         '<div class="name">' + L.name.toUpperCase() + '</div>' +
         '<div class="pbar" role="img" aria-label="Best ' + store.best[i] + ' percent"><i style="width:' + store.best[i] + '%"></i></div>' +
-        '<div class="meta"><span>Best ' + store.best[i] + '%' + (store.prac[i] ? ' / practice clear' : '') + '</span><span class="coins" aria-label="' + n + ' of 3 coins">' + '●●●'.slice(0, n) + '○○○'.slice(0, 3 - n) + '</span></div>' +
+        '<div class="meta"><span>Best ' + store.best[i] + '%' + (store.prac[i] ? ' / practice clear' : '') + '</span><span class="coins" role="img" aria-label="' + said + '">' + marks + '</span></div>' +
         '<div class="acts"><button class="btn pri" data-a="play">Play</button><button class="btn" data-a="prac">Practice</button><button class="btn" data-a="demo">Watch</button></div>';
       d.addEventListener('click', function (e) {
         var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (!a || i !== G.li || swipeClick(e)) return;

@@ -517,15 +517,21 @@ async function run(cdp, errors) {
   // The demo's own presses up to the end of the track, then its finish line on
   // the frame loop, past every hazard, so the finish is handled as a player's is.
   const final = LEVELS.length - 1, finish = 'h.ff(G.L.W);';
+  // The third track's run ends with the first and third coins alone, a gap its
+  // card must keep in the middle.
+  const card = `document.querySelector('#cards .card.on .coins')`;
   const clearWrong = await walk([
     ['the first track clears, its three coins counted', () => start('play', 0, finish), `shown('done')`,
       `text('dtitle') === 'TRACK CLEAR' && text('dsub') === G.L.name + ' is done, with every coin.' && text('datt') === '1' && text('dcoin') === '3/3' && /^\\d+\\.\\ds$/.test(text('dtime'))`],
     ['Next track plays the second', () => press('dnext'), `!shown('done') && G.mode === 'play' && G.li === 1 && G.attempts === 1`],
     ['the last track clears, with no Next track', () => start('play', final, finish), `shown('done')`, `!shown('dnext') && text('dcoin') === '3/3'`],
     ['Back to tracks shows its card, at 100% with three coins', () => press('dmenu'), `!shown('done') && shown('tracks') && G.mode === 'menu' && G.li === ${final}`,
-      `/Best 100%/.test(document.querySelector('#cards .card.on').textContent) && document.querySelector('#cards .card.on .coins').textContent === '●●●'`],
-  ], `'clear screen: ' + ['dtitle', 'dsub', 'datt', 'dcoin', 'dtime'].map(text).join(' | ')`);
-  line('clear', !clearWrong, clearWrong || 'the clear screen counts the coins, goes on to the next track and back to the cards');
+      `/Best 100%/.test(document.querySelector('#cards .card.on').textContent) && ${card}.textContent === '●●●'`],
+    ['a clear that missed the second coin counts two', () => start('play', 2, `${finish} G.S.coins = 5;`), `shown('done')`, `text('dcoin') === '2/3'`],
+    ['its card shows the gap and names the two coins', () => press('dmenu'), `shown('tracks') && G.mode === 'menu' && G.li === 2`,
+      `${card}.textContent === '●○●' && ${card}.getAttribute('aria-label') === '2 of 3 coins: first and third'`],
+  ], `'clear screen: ' + ['dtitle', 'dsub', 'datt', 'dcoin', 'dtime'].map(text).join(' | ') + ' ; card: ' + (${card} ? ${card}.textContent : 'none')`);
+  line('clear', !clearWrong, clearWrong || 'the clear screen counts the coins, goes on to the next track and back to the cards, each coin in its place');
 
   const guideWrong = await walk([
     ['Escape shows the title', async () => { await evaluate(`window.__SL.begin(0, 'menu')`); await key('Escape'); }, `shown('menu') && !shown('tracks')`],
