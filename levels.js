@@ -78,6 +78,14 @@ var SL_LEVELS = (function () {
     sec(80, 55, { 1: 'D2 T4 t72', 0: 'A10 Z11 ^19 ^32-33 ^45 ^64-66', 9: 'a10 z11 v26-27 v38-40 v46 v54-55' }, [[14, 5, 'TWO OF YOU, ONE BOUNCE']]),
     sec(66, 340, { 1: 'm4 v19-20 v27-28 v36-37 n40', 2: '#19-20 #27-28 #36-37', 0: 'A8 Z9 ^15 ^23-24 ^32 R47 ^49-52' }, [[10, 5, 'MINI BOUNCES LOW'], [42, 5, 'LAST LEAP']])
   ] };
-  return [L1, L2, L3, L4, L5];
+  // A prototype track for trying the Parasol form, not a finished one. At this speed a jump is 99 ticks and 4.3
+  // blocks, and one held all the way down 200 ticks and 8.7 blocks: a beat and two beats at 144 a minute. A run of
+  // five spikes is too long for the first and clear for the second.
+  var L6 = { name: 'Parasol Test', tag: 'Easy', bpm: 144, root: 38, prog: [0, 2, 5, 4], lead: 'triangle', mode0: 9, sections: [
+    sec(74, 200, { 0: '^16 ^27-28 ^40-44 Y54 ^55-60 ^65-67', 3: '$41' }, [[2, 5, 'TAP ON THE GROUND: JUMP'], [28, 6, 'HOLD IN THE AIR: FLOAT'], [50, 7, 'PAD: HOLD, THEN LET GO']]),
+    sec(70, 95, { 0: 'A8 #9-20 ^21-30 ^42-52', 1: 'A9 #10-20', 2: 'y45', 5: '$22' }, [[1, 5, 'RAMPS LIFT YOU'], [11, 7, 'JUMP, THEN HOLD: FLOAT FAR'], [36, 6, 'TAP THE RING, HOLD AGAIN']]),
+    sec(76, 300, { 1: 'F4 D48', 9: 'v18-22 v34-35', 0: '^50-62', 3: '$58' }, [[6, 4, 'HOLD: FALL UP SLOWLY'], [40, 4, 'HOLD TO FLOAT DOWN']])
+  ] };
+  return [L1, L2, L3, L4, L5, L6];
 })();
 if (typeof module !== 'undefined') module.exports = SL_LEVELS; // @node-only
