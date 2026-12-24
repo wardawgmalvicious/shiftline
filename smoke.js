@@ -203,8 +203,10 @@ const STATE = `'mode=' + G.mode + ' track=' + G.li + ' attempts=' + G.attempts +
 const PHONE = { width: 667, height: 375, deviceScaleFactor: 1, mobile: true };
 const PLAYER = `(() => { const u = Math.min(innerHeight / 12.4, innerWidth / 14), floor = Math.round(innerHeight / 2 + 5 * u),
   anchor = Math.max(3.2, Math.min(innerWidth / u * 0.3, 8)); return { u, left: anchor * u - u / 2, floor }; })()`;
+// ui.js's SUN, the default player's body and a coin's gold, at pixel i of image data d.
+const GOLD = 'd[i] === 255 && d[i + 1] === 197 && d[i + 2] === 49';
 const CUBE = `(() => { const p = ${PLAYER}, d = $('cv').getContext('2d').getImageData(Math.round(p.left), Math.round(p.floor - p.u), Math.round(p.u), Math.round(p.u)).data;
-  let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 197 && d[i + 2] === 49) n++; return n / (d.length / 4); })()`;
+  let n = 0; for (let i = 0; i < d.length; i += 4) if (${GOLD}) n++; return n / (d.length / 4); })()`;
 
 // Three coins in a row over the player's head.
 const COINS = { ...LEVELS[0], sections: [{ rows: ['.'.repeat(20) + '$.$.$', '', '', '', ''] }] };
@@ -214,7 +216,7 @@ const COINS = { ...LEVELS[0], sections: [{ rows: ['.'.repeat(20) + '$.$.$', '', 
 const COINS_SEEN = `(async () => {
   const G = window.__SL.G, cv = document.getElementById('cv'), ctx = cv.getContext('2d'), p = ${PLAYER}, dpr = cv.width / innerWidth;
   const gold = (x, y, side) => { const d = ctx.getImageData(Math.round(x * dpr), Math.round(y * dpr), side, side).data;
-    for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 197 && d[i + 2] === 49) return true; return false; };
+    for (let i = 0; i < d.length; i += 4) if (${GOLD}) return true; return false; };
   G.L = SL.buildLevel(${JSON.stringify(COINS)}); G.S = SL.newState(G.L); G.S.ev = [];
   while (G.S.x < 16) SL.step(G.L, G.S, false);
   const time = G.time; Object.defineProperty(G, 'time', { get: () => 0, set() {}, configurable: true });
