@@ -76,7 +76,7 @@ the version and a `RESULT:` line. **Go on only from `RESULT: OK`, exit
 | `FAIL` on | Whose it is |
 | --- | --- |
 | `branch`, `committed` | This session's to report: a release builds what `main` holds, and the build marks an uncommitted tree `-edited` and builds it anyway |
-| `pushed` | The owner's: name the commits, `git log origin/main..main --oneline`, and never push |
+| `pushed` | The owner's: quote the line, which says whether `main` is ahead, behind or the remote was not read. Where it is ahead, name the commits, `git log origin/main..main --oneline`. Never push or pull |
 | `upload key`, `tools`, `reference`, `pass-cli route` | The owner's, by step 1 |
 | `environment` | The variable is already set in this shell, so the file would not be its one source: unset it |
 | `package` | Nobody's to work round: the app's ID never changes (`CLAUDE.md`, invariant 4) |
