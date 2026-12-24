@@ -17,7 +17,7 @@ Chromium or Edge.
 | `npm run demos` | `mkdemo.js` regenerates `demos.js`; every track must print `DONE coins=7`. On failure it leaves `demos.js` untouched. |
 | `npm run diag` | Prints where no input and always-hold end on every track. It asserts nothing, always exits 0, and `npm test` does not run it: read its output. |
 | `npm run rhythm` | `rhythm.js` searches each track with a Spring gate for a clear in which the Spring decides once a bounce, and prints the fewest bounces that clear cuts short, then its line by section: Rebound's says two. Like `diag` it asserts nothing, always exits 0, and `npm test` does not run it: read its output. `npm run rhythm -- 4 --coins --pad 0.1` takes a track's index, every coin and a wider safety margin. |
-| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser, then serves `dist/` on localhost: twenty lines, each must say `OK`, one of them the menus by key and swipe, six a run's keys, music, pause and practice checkpoints, the clear screen and the Field guide, one the canvas under reduced motion, one a run with `localStorage` refused, two the web app installable and played offline. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. Its `web offline` line needs fonts.googleapis.com, so it fails with no network. `smoke.js` names the fonts `shell.html` loads: change both together. |
+| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser, then serves `dist/` on localhost: twenty-one lines, each must say `OK`, one of them the menus by key and swipe, six a run's keys, music, pause and practice checkpoints, the clear screen and the Field guide, one the canvas under reduced motion, one a run with `localStorage` refused, two the web app installable and played offline. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. Its `web offline` line needs fonts.googleapis.com, so it fails with no network. `smoke.js` names the fonts `shell.html` loads: change both together. |
 | `npm run apk` | `android/build.js` builds and signs `android/out/shiftline.apk` (ignored by git), the page in a WebView. Needs a JDK, the Android SDK, a signing key and a network: `README.md`, "Android app". `npm test` and CI do not run it, so run it after a change to `android/`, or to `shell.html`'s font links or element ids. `npm run apk:key` makes the key, once. |
 | `npm run aab` | The same app as `android/out/shiftline.aab`, the bundle Google Play takes, signed with a key of its own that `npm run aab:key` makes, once. Needs bundletool too. A release is the `release-android` skill's, which only the owner starts, by typing `/release-android`: it refuses a `main` that is not pushed, takes the key's password from Proton Pass and checks the bundle. Never build one to upload unasked. |
 | `npm run store` | `android/store.js` draws the Play listing's images into `android/out/store/` in a headless browser: run it after a change to how the game looks. `android/listing.md` holds the listing's text and the steps in Play Console. |
@@ -46,8 +46,8 @@ smoke test already run the code. Adding one is the owner's call.
    created in `newState()` or `newPlayer()`: `checkstate.js` walks real
    runs and refuses a field first set mid-run.
 3. **Any change to `core.js` or `levels.js` invalidates `demos.js`.** Run
-   `npm run demos`, then `npm test`, and do not ship unless all 25
-   verifier lines are `OK` and all five demos print `DONE coins=7`.
+   `npm run demos`, then `npm test`, and do not ship unless all 30
+   verifier lines are `OK` and all six demos print `DONE coins=7`.
 4. **The deliverable is one self-contained `index.html`.** It keeps the
    rules of the claude.ai artifact host it was first published on:
    scripts inline or from cdnjs, jsdelivr or unpkg only;
@@ -115,7 +115,7 @@ for each `c`, left to right.
 | `y` `p` `r` `b` `g` `k` `d` | rings: yellow, pink, red, blue, green, black, dash |
 | `Y` `P` `R` `B` | floor pads: yellow, pink, red, blue |
 | `1` `2` `3` `4` | ceiling pads: yellow, pink, red, blue |
-| `C` `H` `O` `U` `W` `M` `X` `G` `L` | form gates: cube, rocket, wheel, saucer, wave, mech, crawler, glider, spring |
+| `C` `H` `O` `U` `W` `M` `X` `G` `L` `Q` | form gates: cube, rocket, wheel, saucer, wave, mech, crawler, glider, spring, parasol |
 | `D` `F` | gravity normal, gravity flipped |
 | `5` `6` `7` `8` `9` | speed gates: half, normal, double, triple, warp |
 | `m` `n` | mini, full size |
@@ -184,6 +184,22 @@ thrown from there, as a cube whose jump is too slow does. Rebound is
 built on that grid, as the comment above it in `levels.js` says: move a
 hazard there and run `npm run rhythm`, which must still find a clear
 with two bounces cut short, the two the track is built to need.
+
+The Parasol, gate `Q`, floats (the owner's choices, 2026-12-24, #39:
+the fall's pace, the fresh press, a float with no end, and one that
+follows a ring or a pad too). It jumps as the cube does, but only on a
+press made while it stands on a surface. With the button down in the
+air its fall is held to `FLOAT` in `core.js`, 3.5 blocks a second, an
+eighth of the cube's fastest; the climb is untouched, so a jump is as
+high held or not. At normal speed a jump let go at once is 99 ticks and
+4.3 blocks, and one held to the ground 200 ticks and 8.7. A press made
+in the air opens the canopy and is spent once it slows the fall, or on
+landing, so it neither jumps on touching down nor fires a ring later:
+both take a new press. `p.buf`, the unspent press, carries all of it,
+so the form adds no state field. Hangtime is built on those two jumps,
+as the comment above it in `levels.js` says. `solver.js` tries a
+Parasol's current input first, as it does a rocket's and a wave's, so
+a demo holds a float through instead of fluttering.
 
 A moving blade, `J` or `j`, is the blade `S` or `s` sliding up and down
 (the owner's choices, 2026-12-22, #26: blades, up and down): two blocks
