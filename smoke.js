@@ -6,6 +6,7 @@
 // Play button with no input dies and respawns, also with localStorage
 // refused, that a run answers its keys, plays its music, pauses and resumes and
 // keeps practice checkpoints, that the clear screen and the Field guide open,
+// that a coin already kept is drawn as an outline,
 // and that the canvas honours reduced motion. Then it serves the web
 // app in dist/ on localhost, checks that the browser finds it installable, and
 // starts and plays it with the network off.
@@ -204,6 +205,28 @@ const PLAYER = `(() => { const u = Math.min(innerHeight / 12.4, innerWidth / 14)
   anchor = Math.max(3.2, Math.min(innerWidth / u * 0.3, 8)); return { u, left: anchor * u - u / 2, floor }; })()`;
 const CUBE = `(() => { const p = ${PLAYER}, d = $('cv').getContext('2d').getImageData(Math.round(p.left), Math.round(p.floor - p.u), Math.round(p.u), Math.round(p.u)).data;
   let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 197 && d[i + 2] === 49) n++; return n / (d.length / 4); })()`;
+
+// Three coins in a row over the player's head.
+const COINS = { ...LEVELS[0], sections: [{ rows: ['.'.repeat(20) + '$.$.$', '', '', '', ''] }] };
+// Puts the run under way on COINS, short of them, holds the picture with each
+// coin face on, and leaves in window.__coins how ui.js drew each: 'solid' with
+// gold at its middle, 'outline' with gold around the middle alone, else 'gone'.
+const COINS_SEEN = `(async () => {
+  const G = window.__SL.G, cv = document.getElementById('cv'), ctx = cv.getContext('2d'), p = ${PLAYER}, dpr = cv.width / innerWidth;
+  const gold = (x, y, side) => { const d = ctx.getImageData(Math.round(x * dpr), Math.round(y * dpr), side, side).data;
+    for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 197 && d[i + 2] === 49) return true; return false; };
+  G.L = SL.buildLevel(${JSON.stringify(COINS)}); G.S = SL.newState(G.L); G.S.ev = [];
+  while (G.S.x < 16) SL.step(G.L, G.S, false);
+  const time = G.time; Object.defineProperty(G, 'time', { get: () => 0, set() {}, configurable: true });
+  G.paused = true;
+  await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame);
+  window.__coins = G.L.objs.filter((o) => o.k === 'coin').map((o) => {
+    const x = p.left + p.u / 2 + (o.cx - G.S.x) * p.u, y = p.floor - o.cy * p.u;
+    return gold(x, y, 1) ? 'solid' : gold(x - p.u / 2, y - p.u / 2, Math.round(p.u * dpr)) ? 'outline' : 'gone';
+  }).join(' ');
+  Object.defineProperty(G, 'time', { value: time, writable: true });
+  G.paused = false;
+})()`;
 
 function connect(url) {
   return new Promise((resolve, reject) => {
@@ -530,8 +553,12 @@ async function run(cdp, errors) {
     ['a clear that missed the second coin counts two', () => start('play', 2, `${finish} G.S.coins = 5;`), `shown('done')`, `text('dcoin') === '2/3'`],
     ['its card shows the gap and names the two coins', () => press('dmenu'), `shown('tracks') && G.mode === 'menu' && G.li === 2`,
       `${card}.textContent === '●○●' && ${card}.getAttribute('aria-label') === '2 of 3 coins: first and third'`],
-  ], `'clear screen: ' + ['dtitle', 'dsub', 'datt', 'dcoin', 'dtime'].map(text).join(' | ') + ' ; card: ' + (${card} ? ${card}.textContent : 'none')`);
-  line('clear', !clearWrong, clearWrong || 'the clear screen counts the coins, goes on to the next track and back to the cards, each coin in its place');
+    ['in a run of that track the two kept coins are outlines and the missed one solid',
+      async () => { await start('play', 2, ''); await evaluate(COINS_SEEN); }, 'window.__coins', `window.__coins === 'outline solid outline'`],
+    ['watching the track, all three are solid',
+      async () => { await evaluate(`window.__SL.begin(2, 'demo')`); await evaluate(COINS_SEEN); }, 'window.__coins', `window.__coins === 'solid solid solid'`],
+  ], `'clear screen: ' + ['dtitle', 'dsub', 'datt', 'dcoin', 'dtime'].map(text).join(' | ') + ' ; card: ' + (${card} ? ${card}.textContent : 'none') + ' ; coins drawn: ' + window.__coins`);
+  line('clear', !clearWrong, clearWrong || 'the clear screen counts the coins, goes on to the next track and back to the cards, each coin in its place, and a kept coin is an outline in the track');
 
   const guideWrong = await walk([
     ['Escape shows the title', async () => { await evaluate(`window.__SL.begin(0, 'menu')`); await key('Escape'); }, `shown('menu') && !shown('tracks')`],

@@ -440,9 +440,16 @@
     c.beginPath(); c.ellipse(x, y, u * 0.42, u * 1.45, 0, 0, 7); c.stroke(); c.setLineDash([]);
     c.lineWidth = Math.max(1, u * 0.05); c.strokeStyle = PAPER; c.beginPath(); c.ellipse(x, y, u * 0.2, u * (0.9 + 0.2 * Math.sin(t * 6)), 0, 0, 7); c.stroke();
   }
-  function drawCoin(c, x, y, u, t) {
+  /* A spinning coin. One the save already holds is its outline alone, gold edged in ink, with nothing inside. */
+  function drawCoin(c, x, y, u, t, kept) {
     var w = Math.abs(Math.cos(t * 3)) * 0.34 + 0.08;
-    c.beginPath(); c.ellipse(x, y, u * w, u * 0.38, 0, 0, 7); c.fillStyle = SUN; c.fill(); c.strokeStyle = INK; c.lineWidth = Math.max(1.5, u * 0.07); c.stroke();
+    c.beginPath(); c.ellipse(x, y, u * w, u * 0.38, 0, 0, 7);
+    if (kept) {
+      c.strokeStyle = INK; c.lineWidth = Math.max(3, u * 0.17); c.stroke();
+      c.strokeStyle = SUN; c.lineWidth = Math.max(1.5, u * 0.08); c.stroke();
+      return;
+    }
+    c.fillStyle = SUN; c.fill(); c.strokeStyle = INK; c.lineWidth = Math.max(1.5, u * 0.07); c.stroke();
     c.beginPath(); c.ellipse(x, y, u * w * 0.45, u * 0.18, 0, 0, 7); c.stroke();
   }
 
@@ -517,7 +524,10 @@
       }
       else if (o.k === 'orb') drawOrb(ctx, X(o.cx), Y(o.cy), U, o.kind, bgT, S.used[o.id]);
       else if (o.k === 'pad') drawPad(ctx, X(o.x), Y(o.y), U, o.kind, o.flip, S.used[o.id]);
-      else if (o.k === 'coin') { if (!S.used[o.id]) drawCoin(ctx, X(o.cx), Y(o.cy), U, t); }
+      else if (o.k === 'coin') {
+        // Watching and the title's demo play runs that take every coin: only a run of the player's own shows what is kept.
+        if (!S.used[o.id]) drawCoin(ctx, X(o.cx), Y(o.cy), U, t, G.mode === 'play' && !!(store.coins[G.li] & (1 << o.idx)));
+      }
       else if (o.k === 'exit') drawWarp(ctx, X(o.x + 0.5), Y(o.y + 0.5), U, bgT, true);
       else if (o.k === 'portal') {
         if (o.kind === 'E') drawWarp(ctx, X(o.x + 0.5), Y(o.y + 0.5), U, bgT, false);
@@ -680,7 +690,8 @@
       ['Spike', 'Light triangles end the run.', function (x, u) { x.beginPath(); spikePath(x, -u * 0.8, u * 0.7, u * 1.6, 1, false); x.fillStyle = PAPER; x.fill(); x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); }],
       ['Blade', 'Spinning discs end the run too.', function (x, u) { drawSaw(x, 0, 0, u, 0.3); }],
       ['Moving blade', 'Slides up and down its rail. Watch which way it is headed.', function (x, u) { drawRail(x, 0, -u * 0.95, u * 0.95, u * 0.8); drawSaw(x, 0, -u * 0.35, u * 0.6, 0.3); }],
-      ['Coin', 'Three per track, off the safe line. Kept when you finish.', function (x, u) { drawCoin(x, 0, 0, u * 2, 0.2); }]]);
+      ['Coin', 'Three per track, off the safe line. Kept when you finish, and shown as an outline from then on.',
+        function (x, u) { drawCoin(x, -u * 0.6, 0, u * 1.3, 0.2); drawCoin(x, u * 0.6, 0, u * 1.3, 0.2, true); }]]);
   }
 
   /* ---------- input ---------- */
