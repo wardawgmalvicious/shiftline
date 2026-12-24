@@ -137,7 +137,11 @@
   function resetVis() { vis[0].trail.length = 0; vis[1].trail.length = 0; vis[0].rot = 0; vis[1].rot = 0; bolts.length = 0; }
   function spawn(fresh) {
     var cp = G.cps.length ? G.cps[G.cps.length - 1] : null;
-    if (G.mode === 'play' && G.practice && cp && !fresh) { G.S = SL.cloneState(cp.S); G.runT = cp.runT; }
+    if (G.mode === 'play' && G.practice && cp && !fresh) {
+      G.S = SL.cloneState(cp.S); G.runT = cp.runT;
+      // A press the Spring had kept when the checkpoint dropped is not this attempt's.
+      if (!G.hold) G.S.P.forEach(function (p) { p.buf = false; });
+    }
     else { G.S = SL.newState(G.L); G.cps.length = 0; G.runT = 0; if (G.mode !== 'menu' && (fresh || !G.practice)) startMusic(G.L.def); }
     G.S.ev = []; G.acc = 0; G.deadT = -1; G.doneT = -1; G.shown = false; G.di = 0; G.dhold = false; G.lastCp = G.S.tick; G.respT = 0;
     resetVis(); hud();
@@ -324,7 +328,8 @@
         c.beginPath(); c.moveTo(s * 0.52, 0); c.lineTo(0, -s * 0.36); c.lineTo(-s * 0.3, 0); c.lineTo(0, s * 0.36); c.closePath(); c.fillStyle = A; c.fill(); c.stroke();
         c.fillStyle = INK; c.beginPath(); c.arc(s * 0.08, 0, s * 0.07, 0, 7); c.fill(); break;
       case 8:
-        // A head on a coil. One arrow on the head for a low hop, two while the button is down: the next bounce is high.
+        // A head on a coil. One arrow on the head for a low hop, two while the button is down or a tap is kept: the
+        // next bounce is high.
         c.lineWidth = lw * 1.5; c.beginPath(); c.moveTo(-s * 0.26, s * 0.08); c.lineTo(s * 0.26, s * 0.2); c.lineTo(-s * 0.26, s * 0.32); c.lineTo(s * 0.26, s * 0.44);
         c.moveTo(-s * 0.36, s * 0.47); c.lineTo(s * 0.36, s * 0.47); c.stroke(); c.lineWidth = lw;
         rr(c, -s * 0.42, -s * 0.5, s * 0.84, s * 0.58, s * 0.12); c.fillStyle = A; c.fill(); c.stroke();
@@ -544,7 +549,7 @@
       }
       ctx.save(); ctx.translate(X(S.x), Y(p.y)); ctx.rotate(v.rot);
       if (p.g === -1 && p.mode !== SL.CUBE && p.mode !== SL.BALL && p.mode !== SL.WAVE) ctx.scale(1, -1);
-      drawForm(ctx, p.mode, s, A, B, t, S.hold, p.ground);
+      drawForm(ctx, p.mode, s, A, B, t, S.hold || p.buf, p.ground);
       ctx.restore();
     }
     // particles
@@ -639,7 +644,7 @@
       ['Wheel', 'Tap to roll onto the other side.', form(2)], ['Saucer', 'Every tap is a hop, even in mid-air.', form(3)],
       ['Wave', 'Hold to rise, let go to dive. Blocks are fatal.', form(4)], ['Mech', 'Hold longer to jump higher.', form(5)],
       ['Crawler', 'Tap to zap straight to the far surface.', form(6)], ['Glider', 'Tap to flip which way you fall.', form(7)],
-      ['Spring', 'Never stops bouncing. Hold for a high bounce, let go early to cut it short. Button up, it rides a slope.', form(8)],
+      ['Spring', 'Never stops bouncing. Hold, or tap in the air, for a high bounce. Let go early to cut it short. Button up, it rides a slope.', form(8)],
       ['Parasol', 'Tap on the ground to jump. Hold in the air to float down slowly, let go to drop.', form(9)]]);
     secn('Gates', [
       ['Form gate', 'Turns you into the form on its badge.', badge('H')], ['Gravity gate', 'Arrow up: fall upward. Arrow down: back to normal.', badge('F')],

@@ -134,7 +134,11 @@ var SL = (function () {
     var k = o.kind, i, q;
     if (MODE_CH[k] !== undefined) {
       for (i = 0; i < S.P.length; i++) {
-        q = S.P[i]; q.mode = MODE_CH[k]; q.rt = 0; q.dash = false;
+        q = S.P[i];
+        // The spring alone keeps a press the button has let go: it takes that press neither from the form before it,
+        // whose button may have been a rocket's thrust, nor into the form after it.
+        if (q.mode !== MODE_CH[k] && (!S.hold || MODE_CH[k] === SPRING)) q.buf = false;
+        q.mode = MODE_CH[k]; q.rt = 0; q.dash = false;
         if (q.vy > 11) q.vy = 11; if (q.vy < -11) q.vy = -11;
       }
     } else if (k === 'D' || k === 'F') {
@@ -151,7 +155,7 @@ var SL = (function () {
   function trigger(L, S, p, o) {
     var k = o.k;
     if (k === 'coin') { S.used[o.id] = 1; S.coins |= 1 << o.idx; ev(S, 'coin', o.cx, o.cy); }
-    else if (k === 'orb') { if (!p.buf) return; S.used[o.id] = 1; p.buf = false; applyOrb(S, p, o); }
+    else if (k === 'orb') { if (!p.buf || !S.hold) return; S.used[o.id] = 1; p.buf = false; applyOrb(S, p, o); }
     else if (k === 'pad') { S.used[o.id] = 1; applyPad(S, p, o); }
     else if (k === 'portal') { S.used[o.id] = 1; applyPortal(L, S, p, o); }
   }
@@ -228,7 +232,7 @@ var SL = (function () {
     if (p.dash && !hold) p.dash = false;
     // Feet on a climbing slope move at its pace, and a jump that leaves no faster is caught again the same tick, so
     // no jump is made: the body rides on to the top, where the slope throws it. On flat ground the pace is 0.
-    var climb = p.ground ? p.vy * g : 0, jv;
+    var climb = p.ground ? p.vy * g : 0, jv, high;
     if (!p.dash) switch (p.mode) {
       case CUBE: jv = JV * (p.mini ? 0.8 : 1); if (p.ground && hold && jv - G_CUBE * DT > climb) { p.vy = g * jv; p.ground = false; p.buf = false; ev(S, 'jump', pi); } break;
       case ROBOT: jv = 12.4 * (p.mini ? 0.85 : 1); if (p.ground && hold && jv - G_CUBE * DT > climb) { p.vy = g * jv; p.rt = 0.2; p.ground = false; p.buf = false; ev(S, 'jump', pi); } break;
@@ -241,9 +245,10 @@ var SL = (function () {
       // that pace if not, which is half the time in the air and a quarter of the height. A high bounce can be
       // trimmed: let go while it still climbs faster than a low hop leaves and it drops to that pace, so a bounce is
       // anything from a low hop to a high one. p.rt marks a high bounce not yet trimmed; a ring, a pad and a form
-      // gate clear it, so letting go trims none of theirs.
+      // gate clear it, so letting go trims none of theirs. A press made in the air is kept for the next landing, which
+      // is a high bounce even if the button is up again by then, and one there is nothing left to trim.
       case SPRING:
-        jv = JV * (hold ? 1 : 0.5) * (p.mini ? 0.8 : 1);
+        high = hold || p.buf; jv = JV * (high ? 1 : 0.5) * (p.mini ? 0.8 : 1);
         if (p.ground && jv - G_CUBE * DT > climb) { p.vy = g * jv; p.rt = hold ? 1 : 0; p.ground = false; p.buf = false; ev(S, 'jump', pi); }
         else if (p.rt > 0 && !hold) { if (p.vy * g > jv) p.vy = g * jv; p.rt = 0; }
         break;
@@ -343,7 +348,8 @@ var SL = (function () {
   function step(L, S, hold) {
     if (S.dead || S.done) return;
     var i;
-    if (hold !== S.hold) { for (i = 0; i < S.P.length; i++) { S.P[i].buf = hold; } S.hold = hold; }
+    // Letting go drops a press not yet spent, but for the spring's, which waits for its landing.
+    if (hold !== S.hold) { for (i = 0; i < S.P.length; i++) { if (hold || S.P[i].mode !== SPRING) S.P[i].buf = hold; } S.hold = hold; }
     S.tick++;
     var vx = SPEEDS[S.speed];
     S.x += vx * DT;

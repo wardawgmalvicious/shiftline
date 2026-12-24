@@ -185,6 +185,18 @@ built on that grid, as the comment above it in `levels.js` says: move a
 hazard there and run `npm run rhythm`, which must still find a clear
 with two bounces cut short, the two the track is built to need.
 
+The Spring keeps a tap (the owner's choice, 2026-12-24, #47): a press
+made in the air waits for the next landing, which is a high bounce even
+if the button is up again by then, and one letting go cannot trim. A
+press still down at the landing is trimmed as before, so a short tap
+that spans it comes out short: of 80 ms taps, 62% reach nine tenths of
+full height and none does nothing. The kept press is `p.buf`, which
+letting go clears in every other form (`step()`), so `p.buf` with the
+button up means the Spring alone: a ring asks for the button as well, a
+form gate drops a press the button has let go, a gate into the Spring
+drops even one still held, and a practice respawn drops the
+checkpoint's.
+
 The Parasol, gate `Q`, floats (the owner's choices, 2026-12-24, #39:
 the fall's pace, the fresh press, a float with no end, and one that
 follows a ring or a pad too). It jumps as the cube does, but only on a
