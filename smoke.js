@@ -4,7 +4,7 @@
 // and checks that the page boots, that every recorded demo clears its track
 // with all coins on the same tick as in Node, and that a run started from the
 // Play button with no input dies and respawns, also with localStorage
-// refused. Then it serves the web app in dist/ on localhost, checks that the
+// refused, and that the canvas honours reduced motion. Then it serves the web app in dist/ on localhost, checks that the
 // browser finds it installable, and starts and plays it with the network off.
 // Prints one line per check and
 // exits non-zero on any FAIL, on a page error, or when no browser is found.
@@ -123,6 +123,35 @@ const MISSING_FONTS = `(async () => {
   await Promise.all(faces.map((f) => document.fonts.load(f).catch(() => [])));
   const have = new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '') + ' ' + f.weight));
   return ['Chakra Petch 500', 'Chakra Petch 700', 'Syncopate 700'].filter((k) => !have.has(k));
+})()`;
+
+// A level that puts everything reduced motion stops where MOVED can see it: a
+// bare stretch, a mirror gate, then a spike to die on beside a ring and a warp.
+const at = (marks) => Array.from({ length: 90 }, (_, c) => marks[c] || '.').join('');
+const MOTION_LEVEL = { name: 'Motion', bpm: 120, sections: [{ hue: 222, rows: [at({}), at({ 64: 'E', 66: 'e' }), at({}), at({ 62: 'y' }),
+  at({}), at({}), at({}), at({}), at({}), at({ 50: 'I', 60: '^' })] }] };
+
+// Plays MOTION_LEVEL and returns what moved that reduced motion must stop. Each
+// is read where nothing else on the canvas moves: the backdrop as two pictures
+// of the bare corridor, right of the player, from different places; the shake,
+// the particles and the pulses as two pictures after the death, when the world
+// stands still; the mirror gate's sweep as a view not yet turned right over.
+const MOVED = `(async () => {
+  const G = window.__SL.G, cv = document.getElementById('cv'), ctx = cv.getContext('2d'), moved = [];
+  const until = async (seen) => { do await new Promise(requestAnimationFrame); while (!seen()); };
+  const frames = (n) => until(() => --n <= 0);
+  const skipTo = (x) => { while (G.S.x < x) SL.step(G.L, G.S, false); };
+  const differ = (a, b) => a.data.some((v, i) => v !== b.data[i]);
+  const corridor = () => ctx.getImageData(cv.width >> 1, cv.height >> 2, cv.width >> 1, cv.height >> 1);
+  const whole = () => ctx.getImageData(0, 0, cv.width, cv.height);
+  window.__SL.begin(0, 'play');
+  G.L = SL.buildLevel(${JSON.stringify(MOTION_LEVEL)}); G.S = SL.newState(G.L); G.S.ev = []; G.hue = 222; G.mir = 1; G.shake = 0;
+  skipTo(10); await frames(2); const near = corridor();
+  skipTo(25); await frames(2); if (differ(near, corridor())) moved.push('backdrop');
+  skipTo(49); await until(() => G.S.mirror); if (G.mir !== -1) moved.push('mirror gate');
+  skipTo(58); await until(() => G.S.dead); const died = whole();
+  await frames(3); if (differ(died, whole())) moved.push('shake, particles or pulses');
+  return moved;
 })()`;
 
 function connect(url) {
@@ -357,6 +386,17 @@ async function run(cdp, errors) {
     return { w: c.width, h: c.height, colours: seen.size };
   })()`);
   line('canvas', painted.colours > 1, painted.w + 'x' + painted.h + ' colours=' + painted.colours);
+
+  // Reduced motion, switched on and off under the running page. The run without
+  // it shows that MOVED still sees each effect.
+  const movedUnder = async (value) => {
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] });
+    return evaluate(MOVED);
+  };
+  const free = await movedUnder('no-preference'), calm = await movedUnder('reduce');
+  await send('Emulation.setEmulatedMedia', { features: [] });
+  line('reduced motion', free.length === 3 && calm.length === 0, calm.length ? 'still moving with it on: ' + calm.join('; ')
+    : free.length < 3 ? 'moving with it off, only: ' + (free.join('; ') || 'nothing') : 'stops ' + free.join('; '));
 
   // The artifact host may refuse storage, so every localStorage use must sit
   // inside try/catch: reload with it throwing on any touch, and the page must

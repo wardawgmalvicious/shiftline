@@ -16,7 +16,7 @@ Chromium or Edge.
 | `npm run verify` | `solve.js`: a header and five lines per track; the five must say `OK`. `node solve.js 1` runs one track by 0-based index (`1` is the second). |
 | `npm run demos` | `mkdemo.js` regenerates `demos.js`; every track must print `DONE coins=7`. On failure it leaves `demos.js` untouched. |
 | `npm run diag` | Prints where no input and always-hold end on every track. It asserts nothing, always exits 0, and `npm test` does not run it: read its output. |
-| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser, then serves `dist/` on localhost: twelve lines, each must say `OK`, one of them the menus by key and swipe, one a run with `localStorage` refused, two the web app installable and played offline. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. Its `web offline` line needs fonts.googleapis.com, so it fails with no network. `smoke.js` names the fonts `shell.html` loads: change both together. |
+| `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser, then serves `dist/` on localhost: thirteen lines, each must say `OK`, one of them the menus by key and swipe, one the canvas under reduced motion, one a run with `localStorage` refused, two the web app installable and played offline. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. Its `web offline` line needs fonts.googleapis.com, so it fails with no network. `smoke.js` names the fonts `shell.html` loads: change both together. |
 | `npm run apk` | `android/build.js` builds and signs `android/out/shiftline.apk` (ignored by git), the page in a WebView. Needs a JDK, the Android SDK, a signing key and a network: `README.md`, "Android app". `npm test` and CI do not run it, so run it after a change to `android/`, or to `shell.html`'s font links or element ids. `npm run apk:key` makes the key, once. |
 | `npm run aab` | The same app as `android/out/shiftline.aab`, the bundle Google Play takes, signed with a key of its own that `npm run aab:key` makes, once. Needs bundletool too. |
 | `npm run store` | `android/store.js` draws the Play listing's images into `android/out/store/` in a headless browser: run it after a change to how the game looks. `android/listing.md` holds the listing's text and the steps in Play Console. |
@@ -212,6 +212,10 @@ before it (the owner's choice, 2026-12-23, #34).
   `.claude/rules/handoff-briefs.md` prints it.
 - A change to the cube's look also needs `web/icons.js`, which redraws
   the cube for the web app's and the Android app's icons.
+- Canvas motion that only decorates stops while `calm.matches` in
+  `ui.js`, the device's reduced-motion setting (the owner's choices,
+  2026-12-23, #30). `smoke.js` sees only what its own `MOTION_LEVEL`
+  draws, so a new effect needs its cue there too.
 - The repo is hosted on GitHub. `.github/workflows/test.yml` runs
   `npm test` on every pull request and every push to `main`, and
   `pages.yml` runs it on every push to `main`, then deploys `dist/` to
