@@ -162,7 +162,7 @@ const MOVED = `(async () => {
   const time = G.time; Object.defineProperty(G, 'time', { get: () => time, set() {}, configurable: true });
   await frames(1); const died = whole();
   await frames(3); if (differ(died, whole())) moved.push('shake or particles');
-  G.L = SL.buildLevel(${JSON.stringify({ ...MOTION_LEVEL, mode0: 8 })}); G.S = SL.newState(G.L); G.S.ev = [];
+  G.L = SL.buildLevel(${JSON.stringify({ ...MOTION_LEVEL, mode0: 8 })}); G.S = SL.newState(G.L); G.S.ev = []; G.shake = 0;
   await until(() => G.S.tick > 0); G.paused = true;
   G.S.tick = 1; await frames(2); const bounced = whole();
   G.S.tick = 49; await frames(2); if (differ(bounced, whole())) moved.push('squash');
