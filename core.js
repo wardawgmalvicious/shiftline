@@ -3,13 +3,13 @@ var SL = (function () {
   'use strict';
   var DT = 1 / 240, CEIL = 10, GH = 10;
   var SPEEDS = [8.4, 10.4, 12.9, 15.6, 19.2];
-  var CUBE = 0, SHIP = 1, BALL = 2, UFO = 3, WAVE = 4, ROBOT = 5, SPIDER = 6, SWING = 7;
-  var MODE_NAMES = ['Cube', 'Rocket', 'Wheel', 'Saucer', 'Wave', 'Mech', 'Crawler', 'Glider'];
-  var MODE_CH = { C: CUBE, H: SHIP, O: BALL, U: UFO, W: WAVE, M: ROBOT, X: SPIDER, G: SWING };
+  var CUBE = 0, SHIP = 1, BALL = 2, UFO = 3, WAVE = 4, ROBOT = 5, SPIDER = 6, SWING = 7, SPRING = 8;
+  var MODE_NAMES = ['Cube', 'Rocket', 'Wheel', 'Saucer', 'Wave', 'Mech', 'Crawler', 'Glider', 'Spring'];
+  var MODE_CH = { C: CUBE, H: SHIP, O: BALL, U: UFO, W: WAVE, M: ROBOT, X: SPIDER, G: SWING, L: SPRING };
   var SPEED_CH = { '5': 0, '6': 1, '7': 2, '8': 3, '9': 4 };
   var ORB_CH = { y: 'yellow', p: 'pink', r: 'red', b: 'blue', g: 'green', k: 'black', d: 'dash' };
   var PAD_CH = { Y: ['yellow', 0], P: ['pink', 0], R: ['red', 0], B: ['blue', 0], '1': ['yellow', 1], '2': ['pink', 1], '3': ['red', 1], '4': ['blue', 1] };
-  var PORTAL_CH = 'CHOUWMXGDF56789mnIiTtE';
+  var PORTAL_CH = 'CHOUWMXGLDF56789mnIiTtE';
   // A slope is half a block, cut corner to corner at 45 degrees. Its grid value says which half is solid: 2 (A) and
   // 3 (Z) stand on their bottom edge, A's cut climbing to the right and Z's dropping; 4 (a) and 5 (z) hang from
   // their top edge, a's cut dropping to the right and z's climbing. A block is 1.
@@ -234,12 +234,22 @@ var SL = (function () {
       case UFO: if (p.buf) { p.vy = g * (p.mini ? 10 : 12.5); p.buf = false; p.ground = false; ev(S, 'jump', pi); } break;
       case SPIDER: if (p.ground && p.buf) { spiderTP(L, S, p, half); g = p.g; p.buf = false; } break;
       case SWING: if (p.buf) { p.g = g = -g; p.vy *= 0.45; p.buf = false; ev(S, 'flip', pi); } break;
+      // The spring never rests: it bounces the tick after it lands, the cube's jump if the button is down and half
+      // that pace if not, which is half the time in the air and a quarter of the height. A high bounce can be
+      // trimmed: let go while it still climbs faster than a low hop leaves and it drops to that pace, so a bounce is
+      // anything from a low hop to a high one. p.rt marks a high bounce not yet trimmed; a ring, a pad and a form
+      // gate clear it, so letting go trims none of theirs.
+      case SPRING:
+        jv = JV * (hold ? 1 : 0.5) * (p.mini ? 0.8 : 1);
+        if (p.ground && jv - G_CUBE * DT > climb) { p.vy = g * jv; p.rt = hold ? 1 : 0; p.ground = false; p.buf = false; ev(S, 'jump', pi); }
+        else if (p.rt > 0 && !hold) { if (p.vy * g > jv) p.vy = g * jv; p.rt = 0; }
+        break;
     }
     // 3. integrate
     var fall;
     if (p.dash) p.vy = 0;
     else switch (p.mode) {
-      case CUBE: case SPIDER: p.vy -= g * G_CUBE * DT; if (-p.vy * g > 28) p.vy = -g * 28; break;
+      case CUBE: case SPIDER: case SPRING: p.vy -= g * G_CUBE * DT; if (-p.vy * g > 28) p.vy = -g * 28; break;
       case ROBOT: if (p.rt > 0 && hold) p.rt -= DT; else { p.rt = 0; p.vy -= g * G_CUBE * DT; } if (-p.vy * g > 28) p.vy = -g * 28; break;
       case SHIP: p.vy += (hold ? g * 32 : -g * 28) * DT * (p.mini ? 1.25 : 1); if (p.vy > 12.5) p.vy = 12.5; if (p.vy < -12.5) p.vy = -12.5; break;
       case BALL: p.vy -= g * 60 * DT; if (-p.vy * g > 20) p.vy = -g * 20; break;
@@ -334,7 +344,7 @@ var SL = (function () {
   }
 
   return { DT: DT, CEIL: CEIL, GH: GH, MOVE_A: MOVE_A, SPEEDS: SPEEDS, MODE_NAMES: MODE_NAMES, MODE_CH: MODE_CH, SPEED_CH: SPEED_CH,
-    CUBE: CUBE, SHIP: SHIP, BALL: BALL, UFO: UFO, WAVE: WAVE, ROBOT: ROBOT, SPIDER: SPIDER, SWING: SWING,
+    CUBE: CUBE, SHIP: SHIP, BALL: BALL, UFO: UFO, WAVE: WAVE, ROBOT: ROBOT, SPIDER: SPIDER, SWING: SWING, SPRING: SPRING,
     buildLevel: buildLevel, newState: newState, cloneState: cloneState, step: step, sawY: sawY };
 })();
 if (typeof module !== 'undefined') module.exports = SL; // @node-only
