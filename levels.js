@@ -85,6 +85,8 @@ var SL_LEVELS = (function () {
   // wall after its red pad, and the seventh's blade, which a float dips under and is then caught again. The coins
   // ask for a jump from a ledge's last block and a half, a float let go and caught, and a tap right after a landing.
   // The blade's height as the body passes depends on its column: move it and check that dip again.
+  // The last section's second ring takes a fresh press, so the float from the first is let go just before it, and the
+  // body drops at once: the ring at 18 and the last spike at 26 leave room to let go for 150 ms and still land clear.
   var L6 = { name: 'Hangtime', tag: 'Hard', bpm: 144, root: 47, prog: [0, 2, 3, 4], lead: 'triangle', sections: [
     sec(64, 200, { 0: '^10 ^18-19 ^27 ^31-32 ^49 ^57-61', 1: 'Q40' }, [[42, 6, 'PARASOL: HOLD IN THE AIR TO FLOAT']]),
     sec(70, 165, { 0: '^10-15 ^28-29 ^41 ^50-54 ^63-64', 1: 'v20-25 v32-36', 2: '#20-25 #32-36' }, [[2, 6, 'HOLD ALL THE WAY'], [19, 6, 'LET GO TO DROP']]),
@@ -94,7 +96,7 @@ var SL_LEVELS = (function () {
     sec(76, 270, { 1: 'F3 D50', 9: 'v16-20 v38-39', 8: '^25-31', 7: '#25-31', 0: '^52-64', 3: '$60' }, [[6, 4, 'HOLD: FALL UP SLOWLY'], [22, 5, 'STAY ON THE CEILING'], [44, 4, 'HOLD TO FLOAT DOWN']]),
     sec(84, 0, { 1: '72 680', 0: '^12 ^21-27 Y37 ^38-45 ^59-61', 2: '$33', 4: 'j44' }, [[5, 5, 'FASTER: FLOATS GO FARTHER'], [34, 8, 'DIP UNDER THE BLADE']]),
     sec(80, 55, { 1: 'D2 T4 t76', 0: '^14-18 ^40-41 ^53 ^66-70', 9: 'v27-31 v45-46 v57 v66-70' }, [[6, 5, 'TWO PARASOLS, ONE BUTTON']]),
-    sec(70, 330, { 0: '^8-28 R37 ^38-54', 1: 'y10 y19' }, [[1, 6, 'TAP THE RING, HOLD AGAIN'], [31, 6, 'LAST FLOAT']])
+    sec(70, 330, { 0: '^8-26 R37 ^38-54', 1: 'y10 y18' }, [[1, 6, 'TAP THE RING, HOLD AGAIN'], [31, 6, 'LAST FLOAT']])
   ] };
   return [L1, L2, L3, L4, L5, L6];
 })();
