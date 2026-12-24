@@ -97,6 +97,24 @@ What each does is from Google's pages, read 2026-12-23.
 **Sidekick can stay on for later uploads**: see that it is off under
 **Test and release > Advanced settings > Play Games Sidekick** too.
 
+## Play Games Services and Play Integrity
+
+**Skip both for now** (the owner's choice, 2026-12-24). Neither is needed
+to publish, and either can be added after launch. From Google's pages,
+read that day.
+
+| Offer | Answer | Why |
+| --- | --- | --- |
+| [Play Games Services](https://developer.android.com/games/pgs/overview), under **Grow users > Play Games Services** | Not yet | Its library [signs the player in at launch](https://developer.android.com/games/pgs/android/android-signin) and [collects analytics](https://developer.android.com/games/pgs/data-collection), and the listing says no account and that progress stays on the phone |
+| [Play Integrity](https://developer.android.com/google/play/integrity/overview) | No | It tells a game's own server whether a request came from the real app, and Shiftline has no server, account or purchase to protect |
+
+**What reopens Play Games Services**: the app is in production and the
+owner wants achievements, or the game has an endless mode for a
+leaderboard to rank. Adding it changes the store listing, the Data safety
+answers and `web/privacy.html`. Its cloud saves are no reason alone:
+Android's own [backup](https://developer.android.com/identity/data/autobackup)
+is on for the app, though a restore from it is untested (2026-12-24).
+
 ## Store listing
 
 **Short description** (80 characters at most):
