@@ -212,10 +212,13 @@ before it (the owner's choice, 2026-12-23, #34).
   `.claude/rules/handoff-briefs.md` prints it.
 - A change to the cube's look also needs `web/icons.js`, which redraws
   the cube for the web app's and the Android app's icons.
-- Canvas motion that only decorates stops while `calm.matches` in
-  `ui.js`, the device's reduced-motion setting (the owner's choices,
-  2026-12-23, #30). `smoke.js` sees only what its own `MOTION_LEVEL`
-  draws, so a new effect needs its cue there too.
+- While `calm.matches` in `ui.js`, the device's reduced-motion setting,
+  the canvas drops the shake, the particles, the backdrop's drift, the
+  pulses and the mirror gate's sweep; the track's scroll, the player, the
+  blades, the coins, the trails and the colours keep moving (the owner's
+  choices, 2026-12-23, #30). Ask which side a new effect falls on.
+  `smoke.js` sees only what its own `MOTION_LEVEL` draws, so a new effect
+  needs its cue there too.
 - The repo is hosted on GitHub. `.github/workflows/test.yml` runs
   `npm test` on every pull request and every push to `main`, and
   `pages.yml` runs it on every push to `main`, then deploys `dist/` to
