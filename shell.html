@@ -72,7 +72,7 @@ h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-heigh
 .card>*{opacity:.35;transition:opacity .22s}
 .card.on{border-color:var(--paper);background:var(--ink)}
 .card.on>*{opacity:1}
-.card .num{font-family:var(--display);font-size:13px;letter-spacing:.2em;color:var(--sun)}
+.card .num{flex:none;font-family:var(--display);font-size:13px;letter-spacing:.2em;color:var(--sun)}
 /* 8.4% of the card's width holds a 12-letter name on one line. */
 .card .name{font-family:var(--display);font-size:clamp(15px,8.4cqi,44px);line-height:1.05;overflow-wrap:anywhere}
 .arrow{z-index:1;grid-row:1;width:44px;height:64px;padding:0;border:2px solid var(--paper);background:var(--ink);display:grid;place-items:center}
@@ -88,6 +88,12 @@ h2{font-family:var(--display);font-size:clamp(20px,5vw,40px);margin:0;line-heigh
   .arrow{grid-row:2;height:44px}
 }
 .meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+/* A track's difficulty. The blocks share a fixed width however many steps there are, so a word of nine
+   letters fits beside them on a 360px phone; on a narrower one they drop below the word. */
+.step{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 6px}
+.rise{display:flex;align-items:flex-end;gap:1px;width:39px;height:12px}
+.rise i{flex:1;background:var(--paper);opacity:.3}
+.rise i.on{background:var(--sun);opacity:1}
 .pbar{height:8px;border:2px solid var(--paper);position:relative}
 .pbar i{position:absolute;left:0;top:0;bottom:0;background:var(--mint)}
 .coins{letter-spacing:.2em;color:var(--sun)}

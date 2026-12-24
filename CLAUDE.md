@@ -126,6 +126,13 @@ for each `c`, left to right.
 Level options on the level object: `name`, `tag`, `bpm`, `root`, `prog`,
 `lead` (music), `speed0`, `mode0`.
 
+`tag` is the track's difficulty: a step of `STEPS` in `ui.js`, which the
+track's card shows as the word and a meter filled up to that step. The
+names, and each track's step, are the owner's choice, not a measure's
+(2026-12-23, #34). A step may stand empty, and `God` is always the last:
+a new step goes in below it, which moves no save and changes no run. A
+`tag` that `STEPS` lacks fails the smoke test's `page errors` line.
+
 A slope is half a block, cut corner to corner at 45 degrees; `a` and `z`
 are `A` and `Z` turned top to bottom, for a player on the ceiling. The
 cut carries a player's feet, and a flying form's head, at the pace it
@@ -190,7 +197,9 @@ fixes the number of tracks: `ui.js` sizes its save arrays and the menu
 from `levels.js`, and fills out a save made when there were fewer. The
 text does: a new track also changes the count in `shell.html`,
 `web/manifest.webmanifest`, `README.md`, this file and the pull request
-template. It goes last, since a save holds its tracks by position.
+template. It goes last, since a save holds its tracks by position, and
+the track select lists it there even where it is easier than the one
+before it (the owner's choice, 2026-12-23, #34).
 
 ## Working agreements
 

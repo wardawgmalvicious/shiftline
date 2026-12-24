@@ -6,6 +6,8 @@
   var INK = '#120c2b', PAPER = '#fff1d6', CORAL = '#ff5a3c', SUN = '#ffc531', MINT = '#37d6a4';
   var ORBCOL = { yellow: '#ffc531', pink: '#ff7ac8', red: '#ff3b30', blue: '#3fa9ff', green: '#3ddc6e', black: '#120c2b', dash: '#b48bff' };
   var HINTS = ['TAP TO JUMP', 'HOLD TO CLIMB', 'TAP TO SWITCH SIDES', 'TAP TO HOP', 'HOLD UP, LET GO DOWN', 'HOLD FOR HEIGHT', 'TAP TO ZAP ACROSS', 'TAP TO FLIP GRAVITY'];
+  /* The difficulty scale, easiest first: a track's tag in levels.js names its step. God stays last, so a new step goes in below it. */
+  var STEPS = ['Easy', 'Medium', 'Hard', 'Expert', 'Fierce', 'Brutal', 'Merciless', 'Epic', 'Mythic', 'God'];
   var SPEEDTXT = ['HALF SPEED', 'NORMAL SPEED', 'DOUBLE SPEED', 'TRIPLE SPEED', 'WARP SPEED'];
   var VW = 0, VH = 0, DPR = 1, U = 30, baseY = 0, anchor = 7, camX = 0;
   var LV = SL_LEVELS.map(SL.buildLevel);
@@ -527,12 +529,20 @@
   }
 
   /* ---------- menus ---------- */
+  /* A track's difficulty: its word, and a rising block for each step of the scale, lit up to the track's own.
+     The smoke test fails on a console error, so a tag the scale lacks does not ship. */
+  function difficulty(tag) {
+    var at = STEPS.indexOf(tag) + 1, n = STEPS.length, h = '', k;
+    if (!at) console.error('levels.js: no step of the difficulty scale is called ' + tag);
+    for (k = 1; k <= n; k++) h += '<i' + (k <= at ? ' class="on"' : '') + ' style="height:' + (20 + 80 * k / n) + '%"></i>';
+    return '<span class="step"><span>' + tag + '</span><span class="rise" role="img" aria-label="Step ' + at + ' of ' + n + '">' + h + '</span></span>';
+  }
   function buildCards() {
     var box = $('cards'), dots = $('dots'); box.innerHTML = ''; dots.innerHTML = '';
     LV.forEach(function (L, i) {
       var n = 0, k; for (k = 0; k < 3; k++) if (store.coins[i] & (1 << k)) n++;
       var d = document.createElement('div'); d.className = 'card';
-      d.innerHTML = '<div class="meta"><span class="num">TRACK 0' + (i + 1) + '</span><span>' + L.def.tag + '</span></div>' +
+      d.innerHTML = '<div class="meta"><span class="num">TRACK 0' + (i + 1) + '</span>' + difficulty(L.def.tag) + '</div>' +
         '<div class="name">' + L.name.toUpperCase() + '</div>' +
         '<div class="pbar" role="img" aria-label="Best ' + store.best[i] + ' percent"><i style="width:' + store.best[i] + '%"></i></div>' +
         '<div class="meta"><span>Best ' + store.best[i] + '%' + (store.prac[i] ? ' / practice clear' : '') + '</span><span class="coins" aria-label="' + n + ' of 3 coins">' + '●●●'.slice(0, n) + '○○○'.slice(0, 3 - n) + '</span></div>' +
