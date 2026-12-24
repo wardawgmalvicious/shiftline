@@ -16,5 +16,8 @@
   },
   "worktree": {
     "baseRef": "head"
+  },
+  "enabledPlugins": {
+    "android@wardawgmalvicious": true
   }
 }
