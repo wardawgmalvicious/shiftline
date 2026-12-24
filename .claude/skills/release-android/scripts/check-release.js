@@ -114,10 +114,18 @@ function tree(fetch) {
 // of the transcript.
 function reference(file) {
   if (!fs.existsSync(file)) return check('reference', false, 'no ' + file + '. Write it once, one line: ' + PASS + '=pass://<vault>/<item>/password');
-  const values = fs.readFileSync(file, 'utf8').split(/\r?\n/)
-    .map((line) => /^[ \t]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(.*?)[ \t]*$/.exec(line))
-    .filter((m) => m && m[1] === PASS).map((m) => m[2].replace(/^(["'])(.*)\1$/, '$2'));
-  if (!values.length) return check('reference', false, file + ' has no ' + PASS + '=... line (UTF-8, no byte-order mark)');
+  // Spaces and tabs alone: trim() would also take a byte-order mark off.
+  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/).map((line) => line.replace(/^[ \t]+|[ \t]+$/g, '')).filter((line) => line && !line.startsWith('#'));
+  // pass-cli prints a line with no `=` whole, outside its masking, and skips a
+  // name it cannot take, as `export NAME` or one behind a byte-order mark,
+  // leaving the variable unset (pass-cli 2.8.2, 2026-12-23). Neither may reach it.
+  if (lines.some((line) => !/^[A-Za-z_][A-Za-z0-9_]*[ \t]*=/.test(line))) {
+    return check('reference', false, file + ' has a line that is not NAME=value, which pass-cli would print or skip. Keep the one ' + PASS
+      + ' line, in UTF-8 with no byte-order mark; if the password itself is there, delete the file and change the password');
+  }
+  const values = lines.map((line) => /^([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(.*)$/.exec(line))
+    .filter((m) => m[1] === PASS).map((m) => m[2].replace(/^(["'])(.*)\1$/, '$2'));
+  if (!values.length) return check('reference', false, file + ' has no ' + PASS + '=... line');
   const ok = values.length === 1 && /^pass:\/\/[^/]+\/[^/]+\/[^/]+$/.test(values[0]);
   return check('reference', ok, ok ? file + ' gives ' + PASS + ' a pass:// reference'
     : file + ' gives ' + PASS + ' ' + (values.length > 1 ? values.length + ' values' : 'a value that is no pass://<vault>/<item>/<field> reference')
