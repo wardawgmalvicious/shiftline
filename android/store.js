@@ -26,11 +26,13 @@ const TITLE = `<div style="position:fixed;inset:108px 0 auto;text-align:center">
 <p style="margin:20px 0 0;font-size:30px;font-weight:700;letter-spacing:.04em">One button. Eight forms.</p></div>`;
 
 // Plays the demo up to the column on a clock of its own, frame by frame, with
-// seeded sparks, so the same sources draw the same picture.
+// seeded sparks and this machine's reduced-motion setting ignored, so the same
+// sources draw the same picture.
 const CLOCK = `<script>
 (function () {
   var seed = 7, next = null;
   Math.random = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  window.matchMedia = function () { return { matches: false }; };
   window.requestAnimationFrame = function (f) { next = f; return 1; };
   window.playTo = function (track, x) {
     var h = window.__SL, t = 0;

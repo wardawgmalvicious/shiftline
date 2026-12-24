@@ -35,6 +35,10 @@
   (function () { var s = 7; function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
     for (var i = 0; i < 16; i++) shapes.push({ x: rnd() * 70, y: 1 + rnd() * 8, r: 1.2 + rnd() * 2.6, k: i % 3, par: 0.12 + rnd() * 0.2, a: rnd() * 6 }); })();
   var dotPat = null;
+  /* The device's reduced-motion setting, read each frame, so a change mid-run counts. With it on the canvas drops
+     what only decorates: the shake, the particles, the backdrop's drift, the pulses and the mirror gate's sweep. The
+     track's scroll, the player, the blades, the trails and the colours stay. The CSS has its own rule in shell.html. */
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function hsl(h, s, l, a) { return 'hsla(' + (((h % 360) + 360) % 360).toFixed(0) + ',' + s + '%,' + l + '%,' + (a == null ? 1 : a) + ')'; }
 
@@ -270,7 +274,7 @@
     var hs = L.hues, th = hs.length ? hs[0].hue : 222;
     for (i = 0; i < hs.length; i++) if (hs[i].x <= S.x + 2) th = hs[i].hue;
     var dh = ((th - G.hue + 540) % 360) - 180; G.hue += dh * Math.min(1, dt * 3);
-    var mt = S.mirror ? -1 : 1; G.mir += (mt - G.mir) * Math.min(1, dt * 9); if (Math.abs(mt - G.mir) < 0.01) G.mir = mt;
+    var mt = S.mirror ? -1 : 1; G.mir += (mt - G.mir) * (calm.matches ? 1 : Math.min(1, dt * 9)); if (Math.abs(mt - G.mir) < 0.01) G.mir = mt;
     if (G.mode !== 'menu') { var pc = pct(); if (pc !== lastPct) { lastPct = pc; $('barfill').style.width = pc + '%'; $('pct').textContent = pc + '%'; } }
   }
 
@@ -408,26 +412,26 @@
   }
 
   function render() {
-    var L = G.L, S = G.S, t = G.time, h = G.hue, pu = pulse(), i, c, r, o;
+    var L = G.L, S = G.S, t = G.time, h = G.hue, still = calm.matches, pu = still ? 0 : pulse(), i, c, r, o;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     camX = S.x - anchor;
-    var VB = VW / U, yTop = Y(10);
+    var VB = VW / U, yTop = Y(10), bgX = still ? 0 : camX, bgT = still ? 0 : t;  // where the backdrop is, and the clock it and the pulses run on
     var g = ctx.createLinearGradient(0, yTop, 0, baseY); g.addColorStop(0, hsl(h, 62, 36)); g.addColorStop(1, hsl(h + 30, 66, 23));
     ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
     ctx.save();
-    if (G.shake > 0) ctx.translate((Math.random() - 0.5) * G.shake * 24, (Math.random() - 0.5) * G.shake * 24);
+    if (G.shake > 0 && !still) ctx.translate((Math.random() - 0.5) * G.shake * 24, (Math.random() - 0.5) * G.shake * 24);
     if (G.mir !== 1) { ctx.translate(VW / 2, 0); ctx.scale(G.mir === 0 ? 0.001 : G.mir, 1); ctx.translate(-VW / 2, 0); }
     // parallax shapes
     ctx.lineWidth = Math.max(2, U * 0.12);
     for (i = 0; i < shapes.length; i++) {
-      var sh = shapes[i], px = (((sh.x - camX * sh.par) % 70) + 70) % 70 - 6, sx = px * U, sy = Y(sh.y), rad = sh.r * U * (1 + 0.07 * pu);
+      var sh = shapes[i], px = (((sh.x - bgX * sh.par) % 70) + 70) % 70 - 6, sx = px * U, sy = Y(sh.y), rad = sh.r * U * (1 + 0.07 * pu);
       ctx.strokeStyle = hsl(h + 40, 80, 62, 0.2); ctx.fillStyle = hsl(h - 20, 70, 50, 0.16);
-      ctx.save(); ctx.translate(sx, sy); ctx.rotate(sh.a + t * 0.05 * (i % 2 ? 1 : -1));
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(sh.a + bgT * 0.05 * (i % 2 ? 1 : -1));
       if (sh.k === 0) ctx.strokeRect(-rad / 2, -rad / 2, rad, rad); else if (sh.k === 1) { ctx.beginPath(); ctx.arc(0, 0, rad / 2, 0, 7); ctx.fill(); } else { ctx.beginPath(); ctx.moveTo(0, -rad / 2); ctx.lineTo(rad / 2, rad / 2); ctx.lineTo(-rad / 2, rad / 2); ctx.closePath(); ctx.stroke(); }
       ctx.restore();
     }
     // halftone
-    if (dotPat) { var off = (camX * 0.4 * U) % 22; ctx.save(); ctx.translate(-off, yTop % 22); ctx.fillStyle = dotPat; ctx.globalAlpha = 0.5 + 0.3 * pu; ctx.fillRect(off - 22, -(yTop % 22) + yTop, VW + 44, baseY - yTop); ctx.restore(); }
+    if (dotPat) { var off = (bgX * 0.4 * U) % 22; ctx.save(); ctx.translate(-off, yTop % 22); ctx.fillStyle = dotPat; ctx.globalAlpha = 0.5 + 0.3 * pu; ctx.fillRect(off - 22, -(yTop % 22) + yTop, VW + 44, baseY - yTop); ctx.restore(); }
     // bands
     var band = hsl(h + 10, 55, 11);
     ctx.fillStyle = band; ctx.fillRect(-VW, baseY, VW * 3, VH - baseY + 40); ctx.fillRect(-VW, -40, VW * 3, yTop + 40);
@@ -476,12 +480,12 @@
         if (o.mv) drawRail(ctx, X(o.cx), Y(o.cy - SL.MOVE_A), Y(o.cy + SL.MOVE_A), U);
         drawSaw(ctx, X(o.cx), Y(SL.sawY(o, S.tick)), o.r * U, t * 5);
       }
-      else if (o.k === 'orb') drawOrb(ctx, X(o.cx), Y(o.cy), U, o.kind, t, S.used[o.id]);
+      else if (o.k === 'orb') drawOrb(ctx, X(o.cx), Y(o.cy), U, o.kind, bgT, S.used[o.id]);
       else if (o.k === 'pad') drawPad(ctx, X(o.x), Y(o.y), U, o.kind, o.flip, S.used[o.id]);
       else if (o.k === 'coin') { if (!S.used[o.id]) drawCoin(ctx, X(o.cx), Y(o.cy), U, t); }
-      else if (o.k === 'exit') drawWarp(ctx, X(o.x + 0.5), Y(o.y + 0.5), U, t, true);
+      else if (o.k === 'exit') drawWarp(ctx, X(o.x + 0.5), Y(o.y + 0.5), U, bgT, true);
       else if (o.k === 'portal') {
-        if (o.kind === 'E') drawWarp(ctx, X(o.x + 0.5), Y(o.y + 0.5), U, t, false);
+        if (o.kind === 'E') drawWarp(ctx, X(o.x + 0.5), Y(o.y + 0.5), U, bgT, false);
         else { ctx.globalAlpha = S.used[o.id] ? 0.45 : 1; ctx.save(); ctx.translate(X(o.x + 0.5), Y(5)); if (G.mir < 0) ctx.scale(-1, 1); drawBadge(ctx, o.kind, 0, 0, U, t); ctx.restore(); ctx.globalAlpha = 1; }
       }
     }
@@ -523,7 +527,7 @@
       ctx.restore();
     }
     // particles
-    for (i = 0; i < parts.length; i++) { var q = parts[i], ps = q.s * U * Math.max(0.2, q.l / q.m); ctx.fillStyle = q.c; ctx.globalAlpha = Math.min(1, q.l * 4); ctx.fillRect(X(q.x) - ps / 2, Y(q.y) - ps / 2, ps, ps); }
+    if (!still) for (i = 0; i < parts.length; i++) { var q = parts[i], ps = q.s * U * Math.max(0.2, q.l / q.m); ctx.fillStyle = q.c; ctx.globalAlpha = Math.min(1, q.l * 4); ctx.fillRect(X(q.x) - ps / 2, Y(q.y) - ps / 2, ps, ps); }
     ctx.globalAlpha = 1;
     ctx.restore();
   }
