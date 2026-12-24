@@ -393,10 +393,14 @@ async function run(cdp, errors) {
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] });
     return evaluate(MOVED);
   };
-  const free = await movedUnder('no-preference'), calm = await movedUnder('reduce');
-  await send('Emulation.setEmulatedMedia', { features: [] });
-  line('reduced motion', free.length === 3 && calm.length === 0, calm.length ? 'still moving with it on: ' + calm.join('; ')
-    : free.length < 3 ? 'moving with it off, only: ' + (free.join('; ') || 'nothing') : 'stops ' + free.join('; '));
+  // MOVED reads the canvas as the line above does, and throws on an empty one too.
+  if (!painted.w || !painted.h) line('reduced motion', false, 'not checked: the canvas is ' + painted.w + 'x' + painted.h);
+  else {
+    const free = await movedUnder('no-preference'), calm = await movedUnder('reduce');
+    await send('Emulation.setEmulatedMedia', { features: [] });
+    line('reduced motion', free.length === 3 && calm.length === 0, calm.length ? 'still moving with it on: ' + calm.join('; ')
+      : free.length < 3 ? 'moving with it off, only: ' + (free.join('; ') || 'nothing') : 'stops ' + free.join('; '));
+  }
 
   // The artifact host may refuse storage, so every localStorage use must sit
   // inside try/catch: reload with it throwing on any touch, and the page must
