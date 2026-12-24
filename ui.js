@@ -5,7 +5,7 @@
   var cv = $('cv'), ctx = cv.getContext('2d');
   var INK = '#120c2b', PAPER = '#fff1d6', CORAL = '#ff5a3c', SUN = '#ffc531', MINT = '#37d6a4';
   var ORBCOL = { yellow: '#ffc531', pink: '#ff7ac8', red: '#ff3b30', blue: '#3fa9ff', green: '#3ddc6e', black: '#120c2b', dash: '#b48bff' };
-  var HINTS = ['TAP TO JUMP', 'HOLD TO CLIMB', 'TAP TO SWITCH SIDES', 'TAP TO HOP', 'HOLD UP, LET GO DOWN', 'HOLD FOR HEIGHT', 'TAP TO ZAP ACROSS', 'TAP TO FLIP GRAVITY', 'HOLD HIGH, LET GO EARLY TO CUT IT SHORT'];
+  var HINTS = ['TAP TO JUMP', 'HOLD TO CLIMB', 'TAP TO SWITCH SIDES', 'TAP TO HOP', 'HOLD UP, LET GO DOWN', 'HOLD FOR HEIGHT', 'TAP TO ZAP ACROSS', 'TAP TO FLIP GRAVITY', 'HOLD HIGH, LET GO EARLY TO CUT IT SHORT', 'TAP TO JUMP, HOLD TO FLOAT DOWN'];
   /* The difficulty scale, easiest first: a track's tag in levels.js names its step. God stays last, so a new step goes in below it. */
   var STEPS = ['Easy', 'Medium', 'Hard', 'Expert', 'Fierce', 'Brutal', 'Merciless', 'Epic', 'Mythic', 'God'];
   var SPEEDTXT = ['HALF SPEED', 'NORMAL SPEED', 'DOUBLE SPEED', 'TRIPLE SPEED', 'WARP SPEED'];
@@ -331,6 +331,19 @@
         c.fillStyle = B;
         for (i = 0; i < (hold ? 2 : 1); i++) { a = -s * (0.08 + 0.18 * i); c.beginPath(); c.moveTo(-s * 0.2, a); c.lineTo(0, a - s * 0.18); c.lineTo(s * 0.2, a); c.closePath(); c.fill(); c.stroke(); }
         break;
+      case 9:
+        // A body under a parasol on a shaft. The canopy is open while the button is down in the air, which is when
+        // it slows the fall, and furled the rest of the time.
+        c.beginPath(); c.moveTo(0, -s * 0.2); c.lineTo(0, 0); c.stroke();
+        c.beginPath();
+        if (hold && !ground) {
+          c.ellipse(0, -s * 0.2, s * 0.56, s * 0.32, 0, Math.PI, 0);
+          for (i = 2; i >= 0; i--) { a = s * (i * 1.12 / 3 - 0.56); c.quadraticCurveTo(a + s * 0.56 / 3, -s * 0.31, a, -s * 0.2); }
+        } else { c.moveTo(0, -s * 0.52); c.lineTo(s * 0.12, -s * 0.1); c.lineTo(-s * 0.12, -s * 0.1); }
+        c.closePath(); c.fillStyle = B; c.fill(); c.stroke();
+        rr(c, -s * 0.32, -s * 0.02, s * 0.64, s * 0.52, s * 0.1); c.fillStyle = A; c.fill(); c.stroke();
+        c.fillStyle = INK; c.fillRect(s * 0.06, s * 0.14, s * 0.12, s * 0.12);
+        break;
     }
   }
   function spikePath(c, x, y, u, d, small) {
@@ -395,7 +408,7 @@
   function drawBadge(c, k, x, y, u, t) {
     var s = u * 1.2, i, n; rr(c, x - s / 2, y - s / 2, s, s, s * 0.18); c.fillStyle = portalColor(k); c.fill(); c.strokeStyle = INK; c.lineWidth = Math.max(1.5, u * 0.08); c.stroke();
     c.save(); c.translate(x, y); c.strokeStyle = INK; c.fillStyle = INK; c.lineWidth = Math.max(1.5, u * 0.09); c.lineJoin = 'round'; c.lineCap = 'round';
-    if (SL.MODE_CH[k] !== undefined) drawForm(c, SL.MODE_CH[k], u * 0.78, PAPER, CORAL, t, false, false);
+    if (SL.MODE_CH[k] !== undefined) drawForm(c, SL.MODE_CH[k], u * 0.78, PAPER, CORAL, t, k === 'Q', false);  // the parasol's badge shows it open
     else if (SL.SPEED_CH[k] !== undefined) {
       n = SL.SPEED_CH[k]; c.beginPath();
       if (n === 0) { c.moveTo(u * 0.12, -u * 0.26); c.lineTo(-u * 0.14, 0); c.lineTo(u * 0.12, u * 0.26); }
@@ -617,7 +630,7 @@
       items.forEach(function (it) { var d = document.createElement('div'); d.className = 'gi'; d.appendChild(icon(it[2])); var tx = document.createElement('div'); tx.innerHTML = '<b>' + it[0] + '</b><span>' + it[1] + '</span>'; d.appendChild(tx); l.appendChild(d); });
       s.appendChild(l); body.appendChild(s);
     }
-    function form(m) { return function (x, u) { drawForm(x, m, u * 1.5, SUN, CORAL, 0, m === 1, false); }; }
+    function form(m) { return function (x, u) { drawForm(x, m, u * 1.5, SUN, CORAL, 0, m === 1 || m === 9, false); }; }
     function badge(k) { return function (x, u) { drawBadge(x, k, 0, 0, u * 1.5, 0); }; }
     function orb(k) { return function (x, u) { drawOrb(x, 0, 0, u * 1.6, k, 0, false); }; }
     function pad(k) { return function (x, u) { drawPad(x, -u * 0.9, u * 0.6, u * 1.8, k, false, false); }; }
@@ -626,7 +639,8 @@
       ['Wheel', 'Tap to roll onto the other side.', form(2)], ['Saucer', 'Every tap is a hop, even in mid-air.', form(3)],
       ['Wave', 'Hold to rise, let go to dive. Blocks are fatal.', form(4)], ['Mech', 'Hold longer to jump higher.', form(5)],
       ['Crawler', 'Tap to zap straight to the far surface.', form(6)], ['Glider', 'Tap to flip which way you fall.', form(7)],
-      ['Spring', 'Never stops bouncing. Hold for a high bounce, let go early to cut it short. Button up, it rides a slope.', form(8)]]);
+      ['Spring', 'Never stops bouncing. Hold for a high bounce, let go early to cut it short. Button up, it rides a slope.', form(8)],
+      ['Parasol', 'Tap on the ground to jump. Hold in the air to float down slowly, let go to drop.', form(9)]]);
     secn('Gates', [
       ['Form gate', 'Turns you into the form on its badge.', badge('H')], ['Gravity gate', 'Arrow up: fall upward. Arrow down: back to normal.', badge('F')],
       ['Speed gate', 'More chevrons, more speed. One backward chevron is half speed.', badge('8')], ['Size gate', 'Small square shrinks you. Big square restores you.', badge('m')],
