@@ -6,7 +6,7 @@ effort: xhigh
 disable-model-invocation: true
 argument-hint: "[commit of the last uploaded build]"
 allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/scripts/check-release.js" *)
-description: "Builds Shiftline's Android release for Google Play, from a pushed main to a checked android/out/shiftline.aab, and stops before the upload. Refuses a checkout that is off main, uncommitted or not pushed, since the build number is the commit count and Play refuses one it has seen. Runs verify-shiftline, then the one build command under pass-cli run, which takes the upload key's password from Proton Pass by a pass:// reference kept outside the repo, so it is never typed, shown to the session or saved. Reads the build number, the version, the package and the signature back out of the bundle itself, since a failed build leaves the last bundle in place. Uploads and publishes nothing: the Play Console steps are the owner's, in android/listing.md."
+description: "Builds Shiftline's Android release for Google Play, from a pushed main to a checked android/out/shiftline.aab, and stops before the upload. Refuses a checkout that is off main, uncommitted or not pushed, since the build number is the commit count and Play refuses one it has seen. Runs verify-shiftline, then the one build command under pass-cli run, which takes the upload key's password from Proton Pass by a pass:// reference kept outside the repo, so it is never typed, shown to the session or saved. Reads the build number, the version, the package and the signature back out of the bundle itself, since a failed build leaves the last bundle in place. Then redraws the store images, says which differ from the ones on Play, and drafts the release notes with their language tags. Uploads and publishes nothing: the Play Console steps are the owner's, in android/listing.md."
 when_to_use: "Typed by the owner as /release-android when a new build should go to Google Play. Not for the sideload APK, npm run apk, whose key and prompt are the owner's; not for Play Console's forms, the store listing or a first release, which are android/listing.md's and the android plugin's google-play skill's."
 ---
 
@@ -15,8 +15,9 @@ when_to_use: "Typed by the owner as /release-android when a new build should go 
 A release is one file, `android/out/shiftline.aab`, built from a pushed
 `main` and signed with the upload key. This skill takes it that far and
 stops. It checks the checkout, runs the tests, builds with the key's
-password supplied by Proton Pass, and reads the bundle back to see that
-it is the one this commit builds. **It uploads and publishes nothing**
+password supplied by Proton Pass, reads the bundle back to see that it is
+the one this commit builds, then readies what the upload needs: the store
+images and the release notes. **It uploads and publishes nothing**
 (the owner's choices, 2026-12-23, #35): the Play Console steps are
 `android/listing.md`'s, § "Each update".
 
@@ -155,7 +156,66 @@ builds 137` (observed 2026-12-23, bundletool 1.18.3).
 which check failed, and that the file in `android/out/` is not the
 release.
 
-## 6. Report, and stop
+## 6. Draw the images and write the notes
+
+Every release does both, unasked (the owner's choice, 2026-12-24).
+`android/out/on-play/` holds what Play had last: the images in `store/`
+and the released build's commit in `commit`. Git ignores it, and step 7
+writes it.
+
+**The images.** Draw them, then compare them with the ones on Play:
+
+```bash
+npm run store
+```
+
+```bash
+diff -rq android/out/on-play/store android/out/store
+```
+
+- **Exit 0**, no output: the listing's images are current. Say so.
+- **Exit 1** names each file that differs, or is on one side alone. Open
+  both copies of each, say what changed in the picture, and give the new
+  file's path: those alone need uploading.
+- **Exit 2**, `No such file or directory`: nothing says what Play has.
+  Report the images as not compared, never as unchanged.
+
+The same sources draw the same bytes: eight screenshots and the icon came
+out identical a day apart, while the feature graphic, whose text had
+changed, did not (observed 2026-12-24, Edge 159).
+
+**The last release's commit.** Take the first there is: the skill's
+argument, the part after `+` in the version an installed copy shows in
+the corner of its title; `android/out/on-play/commit`; or, with a browser
+on the Internal testing page, "Latest release", which gives that version
+whole, as `128 (0.1.0+1a1d3d6)` (observed 2026-12-24, 2.1.355). With none
+of them, ask.
+
+**The release notes.** Read the commits since that one, and write what a
+player would notice, inside the limits in `android/listing.md`, § "Each
+update", step 2. A change to the tests, the docs or the tooling is not
+for them. Put them in a `text` block with their language tags, each tag
+on a line of its own, so the whole block pastes over what the box opens
+with:
+
+```text
+<en-US>
+• The Spring now remembers a tap made in the air.
+• The practice buttons no longer cover the player.
+</en-US>
+```
+
+Google gives that format, and shows a tag for each language the app
+supports (Play Console Help, answer 9859348, read 2026-12-24). Count the
+characters between the tags, and give the count.
+
+**What else changed**, for the listing's text and the privacy policy:
+
+```bash
+git diff --stat <commit>..HEAD -- shell.html ui.js levels.js web/ android/listing.md android/AndroidManifest.xml android/MainActivity.java android/build.js android/res
+```
+
+## 7. Report, and stop
 
 Give both `RESULT:` lines and `verify-shiftline`'s, then the bundle's
 path, its size, its build number, its version and its signer's SHA-256,
@@ -164,36 +224,47 @@ page, a comparison nobody has made yet (2026-12-24). That page shows no
 fingerprint, only a button that copies it
 (observed 2026-12-24, 2.1.355), so a session driving a browser leaves
 the comparison to the owner, whose clipboard it is.
-Then say what is left, all of it the owner's:
+Then say what is left, all of it the owner's, as a numbered list. Give
+each file to upload by its full Windows path, in a `text` block of its
+own under its step, to paste into the "File name" box of the window Play
+Console opens (the owner's choice, 2026-12-24):
 
-- **The upload**, by `android/listing.md`, § "Each update".
-- **`npm run store`**, where the game looks different since the last
-  upload, and **a read of `web/privacy.html`**, where what the app saves
-  or sends has changed. Given a commit as the skill's argument, the part
-  after `+` in the version an installed copy shows in the corner of its
-  title, list what changed since that build, and decide neither for the
-  owner:
+1. **The release**, by `android/listing.md`, § "Each update": the bundle,
+   as `C:\…\android\out\shiftline.aab` in full, the release name,
+   `<build number> (<version>)`, and step 6's release notes.
+2. **The store listing**, a page of its own that publishing a release
+   does not touch: each image step 6 found changed, and the text in
+   `android/listing.md`, § "Store listing", where that has changed. Where
+   neither has, say there is nothing to do.
+3. **A read of `web/privacy.html`**, where what the app saves or sends
+   has changed. List what changed, and leave the decision to the owner.
+   The `android/` files count for it: the policy says the app has no
+   permission to use the network, which the manifest decides.
 
-  ```bash
-  git diff --stat <commit>..HEAD -- shell.html ui.js levels.js web/ android/AndroidManifest.xml android/MainActivity.java android/build.js android/res
-  ```
+**Record a part once the owner names it done**, that part alone, so the
+next release compares with what Play has. **A bare "Done" names none**:
+ask whether the release is published and, separately, whether each
+changed image is uploaded, by its file name. One was read as both, and
+the feature graphic had been missed (2026-12-24). After the release is
+published, write the commit this bundle was built from, never a later
+`HEAD`, to `android/out/on-play/commit`, by the Write tool: the owner's
+`shell-write-guard` hook refuses an `echo` into the checkout
+(observed 2026-12-24). After the images are uploaded, or where none
+differed:
 
-  The `android/` files count for the policy: it says the app has no
-  permission to use the network, which the manifest decides. With a
-  browser on the Internal testing page, take the commit from there
-  rather than ask for it: "Latest release" gives that version whole, as
-  `128 (0.1.0+1a1d3d6)` (observed 2026-12-24, 2.1.355).
+```bash
+mkdir -p android/out/on-play && rm -rf android/out/on-play/store && cp -r android/out/store android/out/on-play/store
+```
 
 **Asked in words, that day, to do the upload too**, a session may drive
 a browser as far as an internal testing release and no further. It
-uploads this bundle alone, then drafts release notes from what changed
-since the last release and enters them in the draft, by
-`android/listing.md`'s step for them. It reads the release page's
-warnings and its button back, quotes the notes whole, and publishes only
-after a yes that names the build number. The closed test and production
-stay by hand.
+uploads this bundle alone, then enters step 6's release notes in the
+draft, by `android/listing.md`'s step for them. It reads the release
+page's warnings and its button back, quotes the notes whole, and
+publishes only after a yes that names the build number. The closed test
+and production stay by hand.
 
-## 7. Bounds
+## 8. Bounds
 
 - **No password reaches the session.** Never ask for one, never pass
   `--no-masking`, never run `pass-cli item view` on the key's item, and

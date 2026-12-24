@@ -227,9 +227,11 @@ less.
 Type `/release-android` in a Claude Code session in the main checkout.
 The skill, `.claude/skills/release-android/SKILL.md`, takes a pushed
 `main` to a checked `android/out/shiftline.aab`, the upload key's
-password coming from Proton Pass, and stops there. By hand that is
-`npm test`, then `npm run aab`, on a `main` with nothing uncommitted and
-nothing left to push. Then, in Play Console:
+password coming from Proton Pass. It then redraws the store images, says
+which differ from the ones on Play, drafts the release notes, and stops
+there. By hand that is `npm test`, `npm run aab`, then `npm run store`,
+on a `main` with nothing uncommitted and nothing left to push. Then, in
+Play Console:
 
 1. Under **Test and release > Testing > Internal testing**, choose
    **Create new release**, at the top right, turn down its app bundle
@@ -237,8 +239,9 @@ nothing left to push. Then, in Play Console:
    number it has seen, even from an upload that was never released**, as
    it did build 125 (2026-12-23): commit something, push, and build
    again.
-2. Write the release notes, in the box at the foot of the page: what a
-   player would notice since the last release. Google allows
+2. Paste the skill's release notes, language tags and all, over what the
+   box at the foot of the page opens with. By hand, write between the
+   tags what a player would notice since the last release. Google allows
    [500 characters a language](https://support.google.com/googleplay/android-developer/answer/9859348)
    and no promotion (read 2026-12-24). **Left as it opens, the box gives
    the release no notes, and no warning says so** (2026-12-24).
@@ -248,5 +251,11 @@ nothing left to push. Then, in Play Console:
 5. Update the app on a phone, and read the version in the corner of its
    title.
 
-Run `npm run store` too if the game looks different, and read
-`web/privacy.html` again if what the app saves or sends has changed.
+Then bring the store listing up to date: upload the images the skill
+says have changed, and paste the text under "Store listing" above where
+that has. Publishing a release does not do this, and the change waits
+until you send it from the **Publishing overview** page, since Google
+[does not send changes for review by itself](https://support.google.com/googleplay/android-developer/answer/9859751).
+Read `web/privacy.html` again if what the app saves or sends has changed.
+Tell the skill's session which of these you have done, the release and
+each image by name, so that the next release compares with what Play has.
