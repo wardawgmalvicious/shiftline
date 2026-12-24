@@ -29,15 +29,18 @@
 
   var G = { mode: 'menu', paused: false, li: 0, L: LV[0], S: null, practice: false, attempts: 1, cps: [], hold: false,
     acc: 0, deadT: -1, doneT: -1, shown: false, di: 0, dhold: false, time: 0, hue: 222, mir: 1, shake: 0, lastCp: 0, respT: 0, quick: 0, runT: 0 };
-  var vis = [{ rot: 0, trail: [] }, { rot: 0, trail: [] }];
+  /* What only the picture needs of each player: its turn, its trail and the tick it last bounced as the Spring,
+     from which the coil's squash is drawn for SQUASH ticks. hopT is the tick a bounce last sounded. */
+  var SQUASH = 27, vis = [{ rot: 0, trail: [], hop: -SQUASH }, { rot: 0, trail: [], hop: -SQUASH }], hopT = -1;
   var parts = [], bolts = [], ptrs = {}, keys = {};
   var shapes = [];
   (function () { var s = 7; function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
     for (var i = 0; i < 16; i++) shapes.push({ x: rnd() * 70, y: 1 + rnd() * 8, r: 1.2 + rnd() * 2.6, k: i % 3, par: 0.12 + rnd() * 0.2, a: rnd() * 6 }); })();
   var dotPat = null;
   /* The device's reduced-motion setting, read each frame, so a change mid-run counts. With it on the canvas drops
-     what only decorates: the shake, the particles, the backdrop's drift, the pulses and the mirror gate's sweep. The
-     track's scroll, the player, the blades, the trails and the colours stay. The CSS has its own rule in shell.html. */
+     what only decorates: the shake, the particles, the backdrop's drift, the pulses, the mirror gate's sweep and the
+     Spring's squash. The track's scroll, the player, the blades, the trails and the colours stay. The CSS has its own
+     rule in shell.html. */
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function hsl(h, s, l, a) { return 'hsla(' + (((h % 360) + 360) % 360).toFixed(0) + ',' + s + '%,' + l + '%,' + (a == null ? 1 : a) + ')'; }
@@ -106,6 +109,8 @@
     else if (k === 'pad') tone(t, 420, 0.12, 'square', 0.18, sfxBus, 980);
     else if (k === 'portal') { noise(t, 0.22, 0.25, 'bandpass', 1400, sfxBus); tone(t, 220, 0.2, 'sine', 0.35, sfxBus, 700); }
     else if (k === 'coin') { tone(t, 1320, 0.08, 'square', 0.16, sfxBus); tone(t + 0.07, 1760, 0.14, 'square', 0.16, sfxBus); }
+    else if (k === 'low') tone(t, 300, 0.05, 'triangle', 0.22, sfxBus, 220);
+    else if (k === 'high') tone(t, 330, 0.13, 'triangle', 0.4, sfxBus, 760);
     else if (k === 'zap') tone(t, 1600, 0.07, 'sawtooth', 0.2, sfxBus, 300);
     else if (k === 'done') [0, 4, 7, 12].forEach(function (n, i) { tone(t + i * 0.09, midi(69 + n), 0.3, 'triangle', 0.35, sfxBus); });
   }
@@ -134,7 +139,7 @@
       w.style.zoom = lo;
     });
   }
-  function resetVis() { vis[0].trail.length = 0; vis[1].trail.length = 0; vis[0].rot = 0; vis[1].rot = 0; bolts.length = 0; }
+  function resetVis() { vis[0].trail.length = 0; vis[1].trail.length = 0; vis[0].rot = 0; vis[1].rot = 0; vis[0].hop = vis[1].hop = -SQUASH; bolts.length = 0; }
   function spawn(fresh) {
     var cp = G.cps.length ? G.cps[G.cps.length - 1] : null;
     if (G.mode === 'play' && G.practice && cp && !fresh) {
@@ -181,7 +186,11 @@
     for (i = 0; i < ev.length; i++) {
       e = ev[i];
       switch (e[0]) {
-        case 'jump': p = S.P[e[1]]; if (p) burst(S.x - 0.3, p.y - 0.5 * p.g, PAPER, 3, 3); break;
+        case 'jump':
+          p = S.P[e[1]];
+          // The Spring's beat, to press on: heard once when the twin bounces on the same tick.
+          if (p && p.mode === SL.SPRING) { vis[e[1]].hop = S.tick; if (hopT !== S.tick) { hopT = S.tick; sfx(e[2] ? 'high' : 'low'); } }
+          if (p) burst(S.x - 0.3, p.y - 0.5 * p.g, PAPER, 3, 3); break;
         case 'flip': p = S.P[e[1]]; if (p) burst(S.x, p.y, PAPER, 4, 4); break;
         case 'orb': burst(e[1], e[2], e[3] === 'black' ? PAPER : ORBCOL[e[3]], 10, 7); sfx('orb'); break;
         case 'pad': burst(e[1], e[2], ORBCOL[e[3]], 10, 7); sfx('pad'); break;
@@ -549,6 +558,9 @@
       }
       ctx.save(); ctx.translate(X(S.x), Y(p.y)); ctx.rotate(v.rot);
       if (p.g === -1 && p.mode !== SL.CUBE && p.mode !== SL.BALL && p.mode !== SL.WAVE) ctx.scale(1, -1);
+      // The Spring squashes onto its feet as it bounces.
+      c = p.mode === SL.SPRING && !still ? 0.3 * Math.max(0, 1 - (S.tick - v.hop) / SQUASH) : 0;
+      if (c > 0) { ctx.translate(0, s * 0.5 * c); ctx.scale(1 + 0.6 * c, 1 - c); }
       drawForm(ctx, p.mode, s, A, B, t, S.hold || p.buf, p.ground);
       ctx.restore();
     }

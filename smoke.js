@@ -140,7 +140,8 @@ const MOTION_LEVEL = { name: 'Motion', bpm: 120, sections: [{ hue: 222, rows: [a
 // gate's sweep as a view not yet turned right over; the pulses, with the
 // backdrop's own turning, as two pictures of a paused game, whose clock alone
 // runs on; the shake and the particles as two pictures after the death, with
-// that clock held.
+// that clock held; the Spring's squash, on a new run as the Spring, as two
+// pictures of one paused bounce, its tick moved on past the squash.
 const MOVED = `(async () => {
   const G = window.__SL.G, cv = document.getElementById('cv'), ctx = cv.getContext('2d'), moved = [];
   const until = async (seen) => { do await new Promise(requestAnimationFrame); while (!seen()); };
@@ -161,6 +162,11 @@ const MOVED = `(async () => {
   const time = G.time; Object.defineProperty(G, 'time', { get: () => time, set() {}, configurable: true });
   await frames(1); const died = whole();
   await frames(3); if (differ(died, whole())) moved.push('shake or particles');
+  G.L = SL.buildLevel(${JSON.stringify({ ...MOTION_LEVEL, mode0: 8 })}); G.S = SL.newState(G.L); G.S.ev = [];
+  await until(() => G.S.tick > 0); G.paused = true;
+  G.S.tick = 1; await frames(2); const bounced = whole();
+  G.S.tick = 49; await frames(2); if (differ(bounced, whole())) moved.push('squash');
+  G.paused = false;
   Object.defineProperty(G, 'time', { value: time, writable: true });
   return moved;
 })()`;
@@ -544,8 +550,8 @@ async function run(cdp, errors) {
   else {
     const free = await movedUnder('no-preference'), calm = await movedUnder('reduce');
     await send('Emulation.setEmulatedMedia', { features: [] });
-    line('reduced motion', free.length === 4 && calm.length === 0, calm.length ? 'still moving with it on: ' + calm.join('; ')
-      : free.length < 4 ? 'moving with it off, only: ' + (free.join('; ') || 'nothing') : 'stops ' + free.join('; '));
+    line('reduced motion', free.length === 5 && calm.length === 0, calm.length ? 'still moving with it on: ' + calm.join('; ')
+      : free.length < 5 ? 'moving with it off, only: ' + (free.join('; ') || 'nothing') : 'stops ' + free.join('; '));
   }
 
   // The artifact host may refuse storage, so every localStorage use must sit

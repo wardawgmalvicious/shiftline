@@ -249,7 +249,7 @@ var SL = (function () {
       // is a high bounce even if the button is up again by then, and one there is nothing left to trim.
       case SPRING:
         high = hold || p.buf; jv = JV * (high ? 1 : 0.5) * (p.mini ? 0.8 : 1);
-        if (p.ground && jv - G_CUBE * DT > climb) { p.vy = g * jv; p.rt = hold ? 1 : 0; p.ground = false; p.buf = false; ev(S, 'jump', pi); }
+        if (p.ground && jv - G_CUBE * DT > climb) { p.vy = g * jv; p.rt = hold ? 1 : 0; p.ground = false; p.buf = false; ev(S, 'jump', pi, high); }
         else if (p.rt > 0 && !hold) { if (p.vy * g > jv) p.vy = g * jv; p.rt = 0; }
         break;
       // The parasol jumps as the cube does, but only on a press made on the ground: in the air the button is its canopy.

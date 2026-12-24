@@ -195,7 +195,8 @@ letting go clears in every other form (`step()`), so `p.buf` with the
 button up means the Spring alone: a ring asks for the button as well, a
 form gate drops a press the button has let go, a gate into the Spring
 drops even one still held, and a practice respawn drops the
-checkpoint's.
+checkpoint's. Each bounce marks the beat in `ui.js`, by a tick, or a
+rising note for a high one, and a squash of the coil.
 
 The Parasol, gate `Q`, floats (the owner's choices, 2026-12-24, #39:
 the fall's pace, the fresh press, a float with no end, and one that
@@ -260,9 +261,9 @@ before it (the owner's choice, 2026-12-23, #34).
   the cube for the web app's and the Android app's icons.
 - While `calm.matches` in `ui.js`, the device's reduced-motion setting,
   the canvas drops the shake, the particles, the backdrop's drift, the
-  pulses and the mirror gate's sweep; the track's scroll, the player, the
-  blades, the coins, the trails and the colours keep moving (the owner's
-  choices, 2026-12-23, #30). Ask which side a new effect falls on.
+  pulses, the mirror gate's sweep and the Spring's squash; the track's
+  scroll, the player, the blades, the coins, the trails and the colours
+  keep moving (the owner's choices, 2026-12-23, #30, and 2026-12-24, #47). Ask which side a new effect falls on.
   `smoke.js` sees only what its own `MOTION_LEVEL` draws, so a new effect
   needs its cue there too.
 - The repo is hosted on GitHub. `.github/workflows/test.yml` runs
