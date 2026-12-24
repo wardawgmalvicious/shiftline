@@ -172,8 +172,11 @@ Then say what is left, all of it the owner's:
   owner:
 
   ```bash
-  git diff --stat <commit>..HEAD -- shell.html ui.js levels.js web/
+  git diff --stat <commit>..HEAD -- shell.html ui.js levels.js web/ android/AndroidManifest.xml android/MainActivity.java android/build.js android/res
   ```
+
+  The `android/` files count for the policy: it says the app has no
+  permission to use the network, which the manifest decides.
 
 **Asked in words, that day, to do the upload too**, a session may drive
 a browser as far as an internal testing release and no further: it
