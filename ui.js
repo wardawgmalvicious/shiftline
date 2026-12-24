@@ -5,7 +5,7 @@
   var cv = $('cv'), ctx = cv.getContext('2d');
   var INK = '#120c2b', PAPER = '#fff1d6', CORAL = '#ff5a3c', SUN = '#ffc531', MINT = '#37d6a4';
   var ORBCOL = { yellow: '#ffc531', pink: '#ff7ac8', red: '#ff3b30', blue: '#3fa9ff', green: '#3ddc6e', black: '#120c2b', dash: '#b48bff' };
-  var HINTS = ['TAP TO JUMP', 'HOLD TO CLIMB', 'TAP TO SWITCH SIDES', 'TAP TO HOP', 'HOLD UP, LET GO DOWN', 'HOLD FOR HEIGHT', 'TAP TO ZAP ACROSS', 'TAP TO FLIP GRAVITY'];
+  var HINTS = ['TAP TO JUMP', 'HOLD TO CLIMB', 'TAP TO SWITCH SIDES', 'TAP TO HOP', 'HOLD UP, LET GO DOWN', 'HOLD FOR HEIGHT', 'TAP TO ZAP ACROSS', 'TAP TO FLIP GRAVITY', 'HOLD HIGH, LET GO EARLY TO CUT IT SHORT'];
   /* The difficulty scale, easiest first: a track's tag in levels.js names its step. God stays last, so a new step goes in below it. */
   var STEPS = ['Easy', 'Medium', 'Hard', 'Expert', 'Fierce', 'Brutal', 'Merciless', 'Epic', 'Mythic', 'God'];
   var SPEEDTXT = ['HALF SPEED', 'NORMAL SPEED', 'DOUBLE SPEED', 'TRIPLE SPEED', 'WARP SPEED'];
@@ -323,6 +323,14 @@
         c.beginPath(); c.moveTo(-s * 0.08, -s * 0.1); c.lineTo(-s * 0.56, -s * 0.5); c.lineTo(-s * 0.3, 0); c.lineTo(-s * 0.56, s * 0.5); c.lineTo(-s * 0.08, s * 0.1); c.closePath(); c.fillStyle = B; c.fill(); c.stroke();
         c.beginPath(); c.moveTo(s * 0.52, 0); c.lineTo(0, -s * 0.36); c.lineTo(-s * 0.3, 0); c.lineTo(0, s * 0.36); c.closePath(); c.fillStyle = A; c.fill(); c.stroke();
         c.fillStyle = INK; c.beginPath(); c.arc(s * 0.08, 0, s * 0.07, 0, 7); c.fill(); break;
+      case 8:
+        // A head on a coil. One arrow on the head for a low hop, two while the button is down: the next bounce is high.
+        c.lineWidth = lw * 1.5; c.beginPath(); c.moveTo(-s * 0.26, s * 0.08); c.lineTo(s * 0.26, s * 0.2); c.lineTo(-s * 0.26, s * 0.32); c.lineTo(s * 0.26, s * 0.44);
+        c.moveTo(-s * 0.36, s * 0.47); c.lineTo(s * 0.36, s * 0.47); c.stroke(); c.lineWidth = lw;
+        rr(c, -s * 0.42, -s * 0.5, s * 0.84, s * 0.58, s * 0.12); c.fillStyle = A; c.fill(); c.stroke();
+        c.fillStyle = B;
+        for (i = 0; i < (hold ? 2 : 1); i++) { a = -s * (0.08 + 0.18 * i); c.beginPath(); c.moveTo(-s * 0.2, a); c.lineTo(0, a - s * 0.18); c.lineTo(s * 0.2, a); c.closePath(); c.fill(); c.stroke(); }
+        break;
     }
   }
   function spikePath(c, x, y, u, d, small) {
@@ -617,7 +625,8 @@
       ['Cube', 'Tap to jump. Hold to keep jumping.', form(0)], ['Rocket', 'Hold to climb. Let go to sink.', form(1)],
       ['Wheel', 'Tap to roll onto the other side.', form(2)], ['Saucer', 'Every tap is a hop, even in mid-air.', form(3)],
       ['Wave', 'Hold to rise, let go to dive. Blocks are fatal.', form(4)], ['Mech', 'Hold longer to jump higher.', form(5)],
-      ['Crawler', 'Tap to zap straight to the far surface.', form(6)], ['Glider', 'Tap to flip which way you fall.', form(7)]]);
+      ['Crawler', 'Tap to zap straight to the far surface.', form(6)], ['Glider', 'Tap to flip which way you fall.', form(7)],
+      ['Spring', 'Never stops bouncing. Hold for a high bounce. Let go early to cut it short.', form(8)]]);
     secn('Gates', [
       ['Form gate', 'Turns you into the form on its badge.', badge('H')], ['Gravity gate', 'Arrow up: fall upward. Arrow down: back to normal.', badge('F')],
       ['Speed gate', 'More chevrons, more speed. One backward chevron is half speed.', badge('8')], ['Size gate', 'Small square shrinks you. Big square restores you.', badge('m')],
