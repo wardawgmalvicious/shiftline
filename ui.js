@@ -626,7 +626,7 @@
       ['Wheel', 'Tap to roll onto the other side.', form(2)], ['Saucer', 'Every tap is a hop, even in mid-air.', form(3)],
       ['Wave', 'Hold to rise, let go to dive. Blocks are fatal.', form(4)], ['Mech', 'Hold longer to jump higher.', form(5)],
       ['Crawler', 'Tap to zap straight to the far surface.', form(6)], ['Glider', 'Tap to flip which way you fall.', form(7)],
-      ['Spring', 'Never stops bouncing. Hold for a high bounce. Let go early to cut it short.', form(8)]]);
+      ['Spring', 'Never stops bouncing. Hold for a high bounce, let go early to cut it short. Button up, it rides a slope.', form(8)]]);
     secn('Gates', [
       ['Form gate', 'Turns you into the form on its badge.', badge('H')], ['Gravity gate', 'Arrow up: fall upward. Arrow down: back to normal.', badge('F')],
       ['Speed gate', 'More chevrons, more speed. One backward chevron is half speed.', badge('8')], ['Size gate', 'Small square shrinks you. Big square restores you.', badge('m')],
