@@ -4,8 +4,9 @@
 // and checks that the page boots, that every recorded demo clears its track
 // with all coins on the same tick as in Node, and that a run started from the
 // Play button with no input dies and respawns, also with localStorage
-// refused, and that the canvas honours reduced motion. Then it serves the web app in dist/ on localhost, checks that the
-// browser finds it installable, and starts and plays it with the network off.
+// refused, and that the canvas honours reduced motion. Then it serves the web
+// app in dist/ on localhost, checks that the browser finds it installable, and
+// starts and plays it with the network off.
 // Prints one line per check and
 // exits non-zero on any FAIL, on a page error, or when no browser is found.
 //   node smoke.js   tests index.html and dist/ on disk: run `npm run build` first
