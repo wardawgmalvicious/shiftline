@@ -61,12 +61,22 @@ var SL_LEVELS = (function () {
     sec(76, 320, { 1: '62', 0: '^12-41 ^49-53 ^62-67', 2: 'y14 p18 r21 R48 y64', 6: 'b25', 9: 'v33-34 v43-58', 7: 'p31 b40', 5: '$33', '0-1': '#42-48' }, [[4, 5, 'ONE TAP PER RING']]),
     sec(92, [205, 40], { 1: '72', 0: 'B10 ^13-18 ^35 B42 ^45-50 ^67-68 R74 ^76-80', 9: 'v19 426 v29-34 v51-52 458 v61-66', 5: 'c58' }, [[4, 5, 'RIPTIDE']])
   ] };
-  // A prototype track for trying the Spring form, not a finished one. On flat ground at this speed a low hop is 50
-  // ticks and 13/6 of a block, and a high bounce left untrimmed twice both. At 144 beats a minute that is one beat.
-  var L5 = { name: 'Spring Test', tag: 'Easy', bpm: 144, root: 43, prog: [0, 5, 3, 4], lead: 'triangle', mode0: 8, sections: [
-    sec(70, 200, { 0: '^20 ^33 ^46-47', 2: '$52' }, [[2, 5, 'LET GO: LOW HOP'], [14, 5, 'HOLD: HIGH BOUNCE'], [36, 5, 'LET GO EARLY: SHORTER']]),
-    sec(70, 95, { 0: ',17 ,19 ^30-32 #42-47 ^58', 1: '^45', 2: 'v13-22 $26' }, [[4, 6, 'STAY LOW UNDER SPIKES'], [36, 5, 'BOUNCE UP ONTO BLOCKS']]),
-    sec(76, 300, { 1: 'F4 D44', 9: 'v17 v29-30', 7: '$36', 0: 'Y54 ^56-58' }, [[6, 5, 'CEILINGS BOUNCE TOO'], [47, 4, 'LAND ON THE PAD']])
+  // The Spring's track. A low hop is 50 ticks and a high bounce left whole 100, half a beat and a beat at 144 a
+  // minute, so from a fixed start whole bounces land on one grid of points, 13/6 of a block apart at normal speed.
+  // The form gate fixes that start, and so does each ramp, which carries a Spring with the button up and throws it
+  // from its top. Each phrase starts at one, timed to land on the beat, and its hazards sit on its grid so that whole
+  // bounces clear it. Two beats need a bounce cut short, a double, a gap, then a single: '^44-45 ^48' in the third
+  // section and '^51-52 ^56' in the seventh. A hazard moved a column leaves its grid: check the phrase again.
+  var L5 = { name: 'Rebound', tag: 'Hard', bpm: 144, root: 43, prog: [0, 4, 5, 3], lead: 'square', sections: [
+    sec(64, 210, { 0: '^12 ^22-23 #32-34 ^44', 1: 'L52' }, [[40, 6, 'SPRING: IT NEVER STOPS']]),
+    sec(72, 150, { 0: '^21 ^34 ^45-46 ^60-62', 3: '$27' }, [[2, 5, 'LET GO: LOW HOP'], [14, 5, 'HOLD: HIGH BOUNCE']]),
+    sec(67, 30, { 3: '#6-17 #22-32', 2: 'v6-17 v22-32', 0: '^19 ^34-35 ^44-45 ^48' }, [[4, 6, 'STAY LOW'], [36, 6, 'LET GO EARLY: SHORTER']]),
+    sec(66, 265, { 0: 'A8 Z9 ^23-25 ^30-31 #38-56', 1: '#45-56', 2: '#51-56', 6: '$54' }, [[2, 5, 'LET GO ON A RAMP'], [34, 7, 'CLIMB']]),
+    sec(64, 190, { 1: 'W2 L60', '0-3': '#12-15 #36-39', '6-9': '#24-27 #48-51' }, [[5, 8, 'CATCH YOUR BREATH']]),
+    sec(72, 300, { 0: 'A6 Z7 ^18-42 ^52-53 ^64-66', 1: 'F14 D46', 9: 'v24 v30-31 v41-43' }, [[17, 6, 'CEILINGS BOUNCE TOO']]),
+    sec(84, 0, { 1: '72 680', 0: 'A11 Z12 ^22-24 ^32 ^35-38 ^51-52 ^56 s65 ^73', 3: 'S28 $47' }, [[14, 6, 'FASTER, FARTHER']]),
+    sec(80, 55, { 1: 'D2 T4 t72', 0: 'A10 Z11 ^19 ^32-33 ^45 ^64-66', 9: 'a10 z11 v26-27 v38-40 v46 v54-55' }, [[14, 5, 'TWO OF YOU, ONE BOUNCE']]),
+    sec(66, 340, { 1: 'm4 v19-20 v27-28 v36-37 n40', 2: '#19-20 #27-28 #36-37', 0: 'A8 Z9 ^15 ^23-24 ^32 R47 ^49-52' }, [[10, 5, 'MINI BOUNCES LOW'], [42, 5, 'LAST LEAP']])
   ] };
   return [L1, L2, L3, L4, L5];
 })();
