@@ -33,7 +33,9 @@ page covers it.
 
 ## 1. What the machine needs, once
 
-Each is the owner's to set up, and step 2 names whichever is missing.
+Each is the owner's to set up. Step 2 names a missing key, reference
+file, wrapper, bundletool or JDK signing tool; a missing Android SDK, or
+an item the token cannot read, shows only when step 4 runs.
 
 - **The build's tools and the upload key**: `README.md`, "Android app".
 - **The password where an agent token can read it.** A session never
