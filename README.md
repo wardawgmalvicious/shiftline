@@ -61,6 +61,9 @@ a decision every 8 ticks with margin 0.03, all three coins required.
 Passing means every track is beatable with human-scale timing windows and
 all coins are reachable, and that the built page boots, replays each demo
 to the same tick as Node, and runs a played attempt without a page error;
+that a run answers its keys, plays its music, pauses and resumes, and
+goes back to practice checkpoints, and that the clear screen and the
+Field guide open;
 and that the browser finds the web app installable, and that once its
 service worker has cached it, it starts and replays a demo with the
 network off, fonts included. The fonts are fetched from
@@ -91,7 +94,9 @@ A `play: FAIL` line showing `paused=true` and `hidden=true` is the
 browser hiding the page, which pauses the run, not a game bug.
 Headless Edge 158 did so in about 1 run in 6 until `smoke.js` kept to
 the browser's first tab and turned off its backgrounding; 30 of 30
-runs then passed (2026-12-04).
+runs then passed (2026-12-04). The `keys`, `audio`, `pause`, `practice`
+and `clear` lines play runs too, so `hidden=true` in one of theirs is the
+same.
 
 ## Deploy
 
@@ -226,6 +231,6 @@ answers Back.
 | `mkdemo.js` | Demo recorder (`npm run demos`). |
 | `diag.js` | Sanity check that doing nothing, or holding forever, dies early. |
 | `rhythm.js` | Searches a track with a Spring gate for a clear on whole bounces, and counts the bounces it must cut short (`npm run rhythm`). It asserts nothing. |
-| `smoke.js` | Browser smoke test of the built `index.html` (`npm run smoke`), over the DevTools protocol with no dependencies, its canvas also checked under reduced motion and a run played with `localStorage` refused; then of `dist/`, served on localhost, installable and played offline. |
+| `smoke.js` | Browser smoke test of the built `index.html` (`npm run smoke`), over the DevTools protocol with no dependencies: its menus, a run's keys, music, pause and practice checkpoints, the clear screen and the Field guide, its canvas also checked under reduced motion and a run played with `localStorage` refused; then of `dist/`, served on localhost, installable and played offline. |
 
 `CLAUDE.md` holds the invariants and the level DSL reference.

@@ -4,7 +4,9 @@
 // and checks that the page boots, that every recorded demo clears its track
 // with all coins on the same tick as in Node, and that a run started from the
 // Play button with no input dies and respawns, also with localStorage
-// refused, and that the canvas honours reduced motion. Then it serves the web
+// refused, that a run answers its keys, plays its music, pauses and resumes and
+// keeps practice checkpoints, that the clear screen and the Field guide open,
+// and that the canvas honours reduced motion. Then it serves the web
 // app in dist/ on localhost, checks that the browser finds it installable, and
 // starts and plays it with the network off.
 // Prints one line per check and
@@ -27,7 +29,7 @@ const DIST = path.join(__dirname, 'dist');
 const BASE = '/shiftline/';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 const STEP_MS = 30000;  // limit for the browser to start, the page to load, and each page script
-const PLAY_MS = 30000;  // limit for the no-input run to die and respawn
+const PLAY_MS = 30000;  // limit for the no-input run to die and respawn, and for each step of a walk(): a busy machine can draw a frame a second
 const WORKER_MS = STEP_MS - 5000;  // for the web app's worker to take control, under the page-script limit so its line can say why
 
 function candidates() {
@@ -163,6 +165,31 @@ const MOVED = `(async () => {
   return moved;
 })()`;
 
+// The page keeps its audio context to itself, so before it loads, tap whatever
+// it connects to the speakers: window.__ear is an analyser hearing the same.
+const EAR = `(() => {
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (to, ...rest) {
+    if (to instanceof AudioDestinationNode) { window.__ear = this.context.createAnalyser(); connect.call(this, window.__ear); }
+    return connect.call(this, to, ...rest);
+  };
+})()`;
+
+// Two levels to run with no input, with the first track's music: one with
+// nothing to die on, and one with a lone spike. A run starts at x -9 and does
+// 600 ticks, the gap between practice's own checkpoints, in 26 blocks: past
+// one dropped at x 20, the spike comes before the next.
+const SPIKE = 44;
+const course = (row) => ({ ...LEVELS[0], sections: [{ rows: [row] }] });
+const FLAT = course('.'.repeat(600)), SPIKED = course('.'.repeat(SPIKE) + '^');
+
+// What the steps below read the page by. shown() is false inside a hidden parent too.
+const READ = `const G = window.__SL.G, S = G.S, was = window.__was, $ = (id) => document.getElementById(id), text = (id) => $(id).textContent,
+  shown = (id) => $(id).getClientRects().length > 0, ear = window.__ear, sound = ear ? ear.context.state : 'none',
+  peak = () => { if (!ear) return 0; const a = new Float32Array(ear.fftSize); ear.getFloatTimeDomainData(a); return Math.max(...a.map(Math.abs)); };`;
+const STATE = `'mode=' + G.mode + ' track=' + G.li + ' attempts=' + G.attempts + ' paused=' + G.paused + ' hold=' + G.hold + ' dead=' + S.dead + ' x=' + S.x.toFixed(1)
+  + ' checkpoints=' + G.cps.length + ' sound=' + sound + ' screens=' + ['menu', 'tracks', 'hud', 'pracrow', 'pause', 'done', 'guide'].filter(shown).join('+') + ' hidden=' + document.hidden`;
+
 function connect(url) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url), pending = new Map(), handlers = [];
@@ -292,6 +319,7 @@ async function run(cdp, errors) {
   if (!tab) throw new Error('the browser opened no about:blank tab: ' + (targetInfos.filter((t) => t.type === 'page').map((t) => t.url).join(', ') || 'no tab at all'));
   const { send, evaluate, nextLoad } = await attach(cdp, tab.targetId, errors);
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: EAR });
   const load = nextLoad();
   const nav = await send('Page.navigate', { url: pathToFileURL(INDEX).href });
   if (nav.errorText) throw new Error('could not open index.html: ' + nav.errorText);
@@ -311,13 +339,12 @@ async function run(cdp, errors) {
   // The title and the track select by real key presses and a real touch, each
   // step with the state it must leave: the screen showing, the track in front
   // and the mode. The first wrong step ends the line.
-  const key = async (code, text) => {
-    const k = { code, key: text || code, windowsVirtualKeyCode: { Enter: 13, Escape: 27, Space: 32, ArrowLeft: 37, ArrowRight: 39 }[code] };
-    await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...k });
-    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...k });
-  };
+  const keyEvent = (type, code, text) => send('Input.dispatchKeyEvent', { type, code, key: text || code,
+    windowsVirtualKeyCode: { Enter: 13, Escape: 27, Space: 32, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, KeyP: 80, KeyR: 82, KeyW: 87, KeyX: 88 }[code] });
+  const key = async (code, text) => { await keyEvent('rawKeyDown', code, text); await keyEvent('keyUp', code, text); };
+  const centre = (selector) => evaluate(`(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
   const swipe = async (dx) => {
-    const { x, y } = await evaluate(`(() => { const r = document.querySelector('#cards .card.on').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    const { x, y } = await centre('#cards .card.on');
     await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     for (let i = 1; i <= 5; i++) await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * i / 5, y }] });
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -395,6 +422,102 @@ async function run(cdp, errors) {
     return { w: c.width, h: c.height, colours: seen.size };
   })()`);
   line('canvas', painted.colours > 1, painted.w + 'x' + painted.h + ' colours=' + painted.colours);
+
+  // The lines from here to reduced motion each take steps: what must come of
+  // one, how to do it, what the page then reads, waited for, and what must
+  // hold at that moment too. The first step to go wrong ends its line. A run
+  // is played on the frame loop, so, as for the play line, a browser that
+  // hides the page fails it: the detail says hidden=true.
+  const page = (expression) => evaluate(`(() => { ${READ} return ${expression}; })()`);
+  const walk = async (steps, also) => {
+    for (const [what, act, seen, holds] of steps) {
+      await act();
+      const t0 = Date.now();
+      let got = '';
+      while (!(got = await page(`(${seen}) ? ((${holds || true}) ? 'yes' : 'no') : ''`)) && Date.now() - t0 < PLAY_MS) await sleep(50);
+      if (got !== 'yes') return 'not so: ' + what + '. The page has ' + (await page(STATE + (also ? ` + ' ' + ${also}` : '')));
+    }
+    return '';
+  };
+  // A real mouse click, so a button something else covers does not answer.
+  const press = async (id) => {
+    const { x, y } = await centre('#' + id);
+    for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  };
+  // Press a card's Play or Practice, then swap in a level of the test's own or
+  // fast-forward the track's, in one script, so no frame runs in between.
+  const start = (button, track, then) => evaluate(`(() => { const h = window.__SL, G = h.G; h.begin(${track}, 'menu');
+    document.querySelector('#cards .card.on [data-a="${button}"]').click(); ${then} })()`);
+  const startOn = (button, level) => start(button, 0, `G.L = SL.buildLevel(${JSON.stringify(level)}); G.S = SL.newState(G.L); G.S.ev = [];`);
+  const skipTo = (x) => evaluate(`(() => { const G = window.__SL.G; while (G.S.x < ${x}) SL.step(G.L, G.S, false); })()`);
+  // Keep the run as it stands, for a later step to compare: every start makes a new state.
+  const mark = () => evaluate('window.__was = { S: window.__SL.G.S, tick: window.__SL.G.S.tick }');
+
+  const jumps = [['Space', ' '], ['ArrowUp'], ['KeyW', 'w'], ['KeyX', 'x']].flatMap(([code, text]) => [
+    [code + ' held jumps', () => keyEvent('rawKeyDown', code, text), 'G.hold && !S.P[0].ground'],
+    [code + ' let go lands', () => keyEvent('keyUp', code, text), '!G.hold && S.P[0].ground']]);
+  const keysWrong = await walk([
+    ['Play starts a run', () => startOn('play', FLAT), `G.mode === 'play' && S.tick > 0`],
+    ...jumps,
+    ['R starts the next attempt', async () => { await mark(); await key('KeyR', 'r'); }, `G.attempts === 2 && S !== was.S && text('att') === 'Attempt 2'`],
+  ]);
+  line('keys', !keysWrong, keysWrong || 'Space, Up, W and X jump, R restarts');
+
+  // The music alone: nothing on FLAT makes a sound of its own, and the last
+  // run's music, which stopMusic() takes 400 ms to let go, is heard out first.
+  const audioWrong = await walk([
+    ['the menu is silent', async () => { await evaluate(`window.__SL.begin(0, 'menu')`); await sleep(500); }, 'peak() < 0.001'],
+    ['Play starts a run', () => startOn('play', FLAT), `G.mode === 'play' && S.tick > 0`],
+    ['the music sounds', () => {}, `sound === 'running' && peak() > 0.01`],
+  ], `'peak=' + peak().toFixed(3)`);
+  line('audio', !audioWrong, audioWrong || 'the music reaches the speakers');
+
+  // Sound is held to its state only where the page made some: none is the audio line's to report.
+  const pauseWrong = await walk([
+    ['Play starts a run', () => startOn('play', FLAT), `G.mode === 'play' && S.tick > 0 && sound !== 'suspended'`],
+    ['the pause button pauses the run and its sound', () => press('bpause'), `G.paused && shown('pause') && sound !== 'running'`],
+    ['a paused run stands still', async () => { await mark(); await sleep(300); }, 'true', 'S === was.S && S.tick === was.tick'],
+    ['Resume goes on with the same run and its sound', () => press('presume'), `!G.paused && !shown('pause') && S.tick !== was.tick && sound !== 'suspended'`, 'S === was.S && G.attempts === 1'],
+    ['Escape pauses the run and its sound', () => key('Escape'), `G.paused && shown('pause') && sound !== 'running'`],
+    ['P resumes both', async () => { await mark(); await key('KeyP', 'p'); }, `!G.paused && !shown('pause') && S.tick !== was.tick && sound !== 'suspended'`, 'S === was.S'],
+  ]);
+  line('pause', !pauseWrong, pauseWrong || 'button, Escape and P stop the run and its sound, and go on with it');
+
+  const practiceWrong = await walk([
+    ['Practice starts a practice run', () => startOn('prac', SPIKED), `G.mode === 'play' && G.practice && shown('pracrow') && text('att') === 'Practice 1'`, 'G.cps.length === 0'],
+    ['a checkpoint drops by itself', () => skipTo(20), 'G.cps.length === 1'],
+    ['Drop checkpoint adds one', () => press('bcp'), 'G.cps.length === 2'],
+    ['Undo checkpoint takes it back', () => press('bcpx'), 'G.cps.length === 1'],
+    ['a death goes back to the checkpoint', () => skipTo(SPIKE - 2), `G.attempts === 2 && text('att') === 'Practice 2'`, `G.cps.length === 1 && S !== G.cps[0].S && !S.dead && S.x >= 20 && S.x < ${SPIKE - 2}`],
+    ['Undo checkpoint takes the last one', () => press('bcpx'), 'G.cps.length === 0'],
+    ['a death with no checkpoint goes back to the start', () => skipTo(SPIKE - 2), 'G.attempts === 3', 'S.x < 20'],
+  ]);
+  line('practice', !practiceWrong, practiceWrong || 'checkpoints drop, undo and bring a run back');
+
+  // The demo's own presses up to the end of the track, then its finish line on
+  // the frame loop, past every hazard, so the finish is handled as a player's is.
+  const final = LEVELS.length - 1, finish = 'h.ff(G.L.W);';
+  const clearWrong = await walk([
+    ['the first track clears, its three coins counted', () => start('play', 0, finish), `shown('done')`,
+      `text('dtitle') === 'TRACK CLEAR' && text('dsub') === G.L.name + ' is done, with every coin.' && text('datt') === '1' && text('dcoin') === '3/3' && /^\\d+\\.\\ds$/.test(text('dtime'))`],
+    ['Next track plays the second', () => press('dnext'), `!shown('done') && G.mode === 'play' && G.li === 1 && G.attempts === 1`],
+    ['the last track clears, with no Next track', () => start('play', final, finish), `shown('done')`, `!shown('dnext') && text('dcoin') === '3/3'`],
+    ['Back to tracks shows its card, at 100% with three coins', () => press('dmenu'), `!shown('done') && shown('tracks') && G.mode === 'menu' && G.li === ${final}`,
+      `/Best 100%/.test(document.querySelector('#cards .card.on').textContent) && document.querySelector('#cards .card.on .coins').textContent === '●●●'`],
+  ], `'clear screen: ' + ['dtitle', 'dsub', 'datt', 'dcoin', 'dtime'].map(text).join(' | ')`);
+  line('clear', !clearWrong, clearWrong || 'the clear screen counts the coins, goes on to the next track and back to the cards');
+
+  const guideWrong = await walk([
+    ['Escape shows the title', async () => { await evaluate(`window.__SL.begin(0, 'menu')`); await key('Escape'); }, `shown('menu') && !shown('tracks')`],
+    ['Field guide opens it', () => press('bguide'), `shown('guide') && !shown('menu')`],
+    ['every entry has its words and its picture', () => {}, 'true', `(() => { const all = [...document.querySelectorAll('#gbody .gi')];
+      return all.length > 0 && all.every((e) => { const c = e.querySelector('canvas'); return e.querySelector('b').textContent && e.querySelector('span').textContent
+        && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v) => v); }); })()`],
+    ['Close goes back to the title', () => press('gclose'), `!shown('guide') && shown('menu')`],
+    ['Field guide opens it again', () => press('bguide'), `shown('guide') && !shown('menu')`],
+    ['Escape goes back to the title', () => key('Escape'), `!shown('guide') && shown('menu')`],
+  ]);
+  line('guide', !guideWrong, guideWrong || 'the Field guide opens, every entry drawn, and closes by button and Escape');
 
   // Reduced motion, switched on and off under the running page. The run without
   // it shows that MOVED still sees each kind.
