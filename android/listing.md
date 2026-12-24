@@ -213,14 +213,21 @@ password coming from Proton Pass, and stops there. By hand that is
 `npm test`, then `npm run aab`, on a `main` with nothing uncommitted and
 nothing left to push. Then, in Play Console:
 
-1. Under **Test and release > Testing > Internal testing**, make a
-   release, turn down its app bundle enhancements as above, and upload
-   the bundle. **Play refuses a build number it has seen, even from an
-   upload that was never released**, as it did build 125 (2026-12-23):
-   commit something, push, and build again.
-2. Read the warnings. "No deobfuscation file" can be ignored.
-3. Publish. An internal release had no review step (2026-12-23).
-4. Update the app on a phone, and read the version in the corner of its
+1. Under **Test and release > Testing > Internal testing**, choose
+   **Create new release**, at the top right, turn down its app bundle
+   enhancements as above, and upload the bundle. **Play refuses a build
+   number it has seen, even from an upload that was never released**, as
+   it did build 125 (2026-12-23): commit something, push, and build
+   again.
+2. Write the release notes, in the box at the foot of the page: what a
+   player would notice since the last release. Google allows
+   [500 characters a language](https://support.google.com/googleplay/android-developer/answer/9859348)
+   and no promotion (read 2026-12-24). **Left as it opens, the box gives
+   the release no notes, and no warning says so** (2026-12-24).
+3. Choose **Next** and read the warnings. "No deobfuscation file" can be
+   ignored.
+4. Publish. An internal release had no review step (2026-12-23).
+5. Update the app on a phone, and read the version in the corner of its
    title.
 
 Run `npm run store` too if the game looks different, and read

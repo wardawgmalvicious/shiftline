@@ -159,8 +159,11 @@ release.
 
 Give both `RESULT:` lines and `verify-shiftline`'s, then the bundle's
 path, its size, its build number, its version and its signer's SHA-256,
-for the owner to hold against "Upload key certificate" on Play Console's
-Play app signing page, a comparison nobody has made yet (2026-12-23).
+for the owner to hold against "Upload key" on Play Console's App signing
+page, a comparison nobody has made yet (2026-12-24). That page shows no
+fingerprint, only a button that copies it
+(observed 2026-12-24, 2.1.355), so a session driving a browser leaves
+the comparison to the owner, whose clipboard it is.
 Then say what is left, all of it the owner's:
 
 - **The upload**, by `android/listing.md`, § "Each update".
@@ -176,13 +179,19 @@ Then say what is left, all of it the owner's:
   ```
 
   The `android/` files count for the policy: it says the app has no
-  permission to use the network, which the manifest decides.
+  permission to use the network, which the manifest decides. With a
+  browser on the Internal testing page, take the commit from there
+  rather than ask for it: "Latest release" gives that version whole, as
+  `128 (0.1.0+1a1d3d6)` (observed 2026-12-24, 2.1.355).
 
 **Asked in words, that day, to do the upload too**, a session may drive
-a browser as far as an internal testing release and no further: it
-uploads this bundle alone, reads the release page's warnings and its
-button back, and publishes only after a yes that names the build
-number. The closed test and production stay by hand.
+a browser as far as an internal testing release and no further. It
+uploads this bundle alone, then drafts release notes from what changed
+since the last release and enters them in the draft, by
+`android/listing.md`'s step for them. It reads the release page's
+warnings and its button back, quotes the notes whole, and publishes only
+after a yes that names the build number. The closed test and production
+stay by hand.
 
 ## 7. Bounds
 

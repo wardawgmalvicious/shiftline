@@ -27,8 +27,9 @@ node "${CLAUDE_SKILL_DIR}/scripts/check-lines.js"
 
 It prints `npm test`'s output whole, then a line opening
 `== verify-shiftline:`, a table and a `RESULT:` line. A run takes about
-20 seconds (observed 2026-12-07, Node 24.16), and writes what `npm test`
-writes: `index.html` and `dist/`.
+85 seconds with six tracks, most of it the verifier's search
+(observed 2026-12-24, Node 26.15), and writes what `npm test` writes:
+`index.html` and `dist/`.
 
 - **It checks the working directory**, which the `== verify-shiftline:`
   line names, wherever the skill itself was loaded from. In a worktree,
