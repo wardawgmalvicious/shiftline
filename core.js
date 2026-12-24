@@ -3,18 +3,21 @@ var SL = (function () {
   'use strict';
   var DT = 1 / 240, CEIL = 10, GH = 10;
   var SPEEDS = [8.4, 10.4, 12.9, 15.6, 19.2];
-  var CUBE = 0, SHIP = 1, BALL = 2, UFO = 3, WAVE = 4, ROBOT = 5, SPIDER = 6, SWING = 7, SPRING = 8;
-  var MODE_NAMES = ['Cube', 'Rocket', 'Wheel', 'Saucer', 'Wave', 'Mech', 'Crawler', 'Glider', 'Spring'];
-  var MODE_CH = { C: CUBE, H: SHIP, O: BALL, U: UFO, W: WAVE, M: ROBOT, X: SPIDER, G: SWING, L: SPRING };
+  var CUBE = 0, SHIP = 1, BALL = 2, UFO = 3, WAVE = 4, ROBOT = 5, SPIDER = 6, SWING = 7, SPRING = 8, PARASOL = 9;
+  var MODE_NAMES = ['Cube', 'Rocket', 'Wheel', 'Saucer', 'Wave', 'Mech', 'Crawler', 'Glider', 'Spring', 'Parasol'];
+  var MODE_CH = { C: CUBE, H: SHIP, O: BALL, U: UFO, W: WAVE, M: ROBOT, X: SPIDER, G: SWING, L: SPRING, Q: PARASOL };
   var SPEED_CH = { '5': 0, '6': 1, '7': 2, '8': 3, '9': 4 };
   var ORB_CH = { y: 'yellow', p: 'pink', r: 'red', b: 'blue', g: 'green', k: 'black', d: 'dash' };
   var PAD_CH = { Y: ['yellow', 0], P: ['pink', 0], R: ['red', 0], B: ['blue', 0], '1': ['yellow', 1], '2': ['pink', 1], '3': ['red', 1], '4': ['blue', 1] };
-  var PORTAL_CH = 'CHOUWMXGLDF56789mnIiTtE';
+  var PORTAL_CH = 'CHOUWMXGLQDF56789mnIiTtE';
   // A slope is half a block, cut corner to corner at 45 degrees. Its grid value says which half is solid: 2 (A) and
   // 3 (Z) stand on their bottom edge, A's cut climbing to the right and Z's dropping; 4 (a) and 5 (z) hang from
   // their top edge, a's cut dropping to the right and z's climbing. A block is 1.
   var SLOPE_CH = { A: 2, Z: 3, a: 4, z: 5 };
   var G_CUBE = 100, JV = 20.9;
+  // The parasol's fastest fall with the button down, in blocks a second: a jump held all the way down is about twice
+  // as long as the cube's.
+  var FLOAT = 3.5;
   // A moving blade (J, j) slides up and down: MOVE_A blocks either side of its cell at a constant pace, MOVE_P ticks
   // the round trip. Where it is depends on the tick alone, so it adds no state.
   var MOVE_A = 2, MOVE_P = 480;
@@ -244,12 +247,20 @@ var SL = (function () {
         if (p.ground && jv - G_CUBE * DT > climb) { p.vy = g * jv; p.rt = hold ? 1 : 0; p.ground = false; p.buf = false; ev(S, 'jump', pi); }
         else if (p.rt > 0 && !hold) { if (p.vy * g > jv) p.vy = g * jv; p.rt = 0; }
         break;
+      // The parasol jumps as the cube does, but only on a press made on the ground: in the air the button is its canopy.
+      case PARASOL: jv = JV * (p.mini ? 0.8 : 1); if (p.ground && p.buf && jv - G_CUBE * DT > climb) { p.vy = g * jv; p.ground = false; p.buf = false; ev(S, 'jump', pi); } break;
     }
     // 3. integrate
     var fall;
     if (p.dash) p.vy = 0;
     else switch (p.mode) {
       case CUBE: case SPIDER: case SPRING: p.vy -= g * G_CUBE * DT; if (-p.vy * g > 28) p.vy = -g * 28; break;
+      // With the button down in the air the parasol falls no faster than FLOAT, whatever threw it; its climb is the
+      // cube's, and so is its fall with the button up. Opening the canopy spends the press, so it fires no ring after.
+      case PARASOL:
+        p.vy -= g * G_CUBE * DT; fall = hold && !p.ground ? FLOAT : 28;
+        if (-p.vy * g > fall) { p.vy = -g * fall; if (fall === FLOAT) p.buf = false; }
+        break;
       case ROBOT: if (p.rt > 0 && hold) p.rt -= DT; else { p.rt = 0; p.vy -= g * G_CUBE * DT; } if (-p.vy * g > 28) p.vy = -g * 28; break;
       case SHIP: p.vy += (hold ? g * 32 : -g * 28) * DT * (p.mini ? 1.25 : 1); if (p.vy > 12.5) p.vy = 12.5; if (p.vy < -12.5) p.vy = -12.5; break;
       case BALL: p.vy -= g * 60 * DT; if (-p.vy * g > 20) p.vy = -g * 20; break;
@@ -316,6 +327,8 @@ var SL = (function () {
         hit = 0;
       }
     }
+    // A landing spends a press the parasol made in the air, so a float held down to the ground lands and runs.
+    if (p.mode === PARASOL && p.ground && !was) p.buf = false;
     // 5. hazards
     var hh = (p.mode === WAVE ? size * 0.22 : size * 0.4) + S.pad;
     for (c = c0; c <= c1; c++) {
@@ -344,7 +357,7 @@ var SL = (function () {
   }
 
   return { DT: DT, CEIL: CEIL, GH: GH, MOVE_A: MOVE_A, SPEEDS: SPEEDS, MODE_NAMES: MODE_NAMES, MODE_CH: MODE_CH, SPEED_CH: SPEED_CH,
-    CUBE: CUBE, SHIP: SHIP, BALL: BALL, UFO: UFO, WAVE: WAVE, ROBOT: ROBOT, SPIDER: SPIDER, SWING: SWING, SPRING: SPRING,
+    CUBE: CUBE, SHIP: SHIP, BALL: BALL, UFO: UFO, WAVE: WAVE, ROBOT: ROBOT, SPIDER: SPIDER, SWING: SWING, SPRING: SPRING, PARASOL: PARASOL,
     buildLevel: buildLevel, newState: newState, cloneState: cloneState, step: step, sawY: sawY };
 })();
 if (typeof module !== 'undefined') module.exports = SL; // @node-only
