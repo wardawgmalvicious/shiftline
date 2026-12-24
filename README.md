@@ -225,6 +225,7 @@ answers Back.
 | `solve.js` | Level verifier (`npm run verify`). |
 | `mkdemo.js` | Demo recorder (`npm run demos`). |
 | `diag.js` | Sanity check that doing nothing, or holding forever, dies early. |
+| `rhythm.js` | Searches a track with a Spring gate for a clear on whole bounces, and counts the bounces it must cut short (`npm run rhythm`). It asserts nothing. |
 | `smoke.js` | Browser smoke test of the built `index.html` (`npm run smoke`), over the DevTools protocol with no dependencies, its canvas also checked under reduced motion and a run played with `localStorage` refused; then of `dist/`, served on localhost, installable and played offline. |
 
 `CLAUDE.md` holds the invariants and the level DSL reference.

@@ -16,6 +16,7 @@ Chromium or Edge.
 | `npm run verify` | `solve.js`: a header and five lines per track; the five must say `OK`. `node solve.js 1` runs one track by 0-based index (`1` is the second). |
 | `npm run demos` | `mkdemo.js` regenerates `demos.js`; every track must print `DONE coins=7`. On failure it leaves `demos.js` untouched. |
 | `npm run diag` | Prints where no input and always-hold end on every track. It asserts nothing, always exits 0, and `npm test` does not run it: read its output. |
+| `npm run rhythm` | `rhythm.js` searches each track with a Spring gate for a clear in which the Spring decides once a bounce, and prints the fewest bounces that clear cuts short, then its line by section: Rebound's says two. Like `diag` it asserts nothing, always exits 0, and `npm test` does not run it: read its output. `npm run rhythm -- 4 --coins --pad 0.1` takes a track's index, every coin and a wider safety margin. |
 | `npm run smoke` | `smoke.js` loads the `index.html` on disk in a headless browser, then serves `dist/` on localhost: fourteen lines, each must say `OK`, one of them the menus by key and swipe, one the canvas under reduced motion, one a run with `localStorage` refused, two the web app installable and played offline. Run `npm run build` first. It fails with `no Chrome, Chromium or Edge found` when none is installed; set `SHIFTLINE_BROWSER` to the executable. Its `web offline` line needs fonts.googleapis.com, so it fails with no network. `smoke.js` names the fonts `shell.html` loads: change both together. |
 | `npm run apk` | `android/build.js` builds and signs `android/out/shiftline.apk` (ignored by git), the page in a WebView. Needs a JDK, the Android SDK, a signing key and a network: `README.md`, "Android app". `npm test` and CI do not run it, so run it after a change to `android/`, or to `shell.html`'s font links or element ids. `npm run apk:key` makes the key, once. |
 | `npm run aab` | The same app as `android/out/shiftline.aab`, the bundle Google Play takes, signed with a key of its own that `npm run aab:key` makes, once. Needs bundletool too. A release is the `release-android` skill's, which only the owner starts, by typing `/release-android`: it refuses a `main` that is not pushed, takes the key's password from Proton Pass and checks the bundle. Never build one to upload unasked. |
@@ -181,7 +182,8 @@ start: a low hop leaves no faster than a climb at normal speed or
 above, so with the button up the Spring rides a slope to its top and is
 thrown from there, as a cube whose jump is too slow does. Rebound is
 built on that grid, as the comment above it in `levels.js` says: move a
-hazard there and check its phrase clears with whole bounces again.
+hazard there and run `npm run rhythm`, which must still find a clear
+with two bounces cut short, the two the track is built to need.
 
 A moving blade, `J` or `j`, is the blade `S` or `s` sliding up and down
 (the owner's choices, 2026-12-22, #26: blades, up and down): two blocks
