@@ -139,7 +139,7 @@
       w.style.zoom = lo;
     });
   }
-  function resetVis() { vis[0].trail.length = 0; vis[1].trail.length = 0; vis[0].rot = 0; vis[1].rot = 0; vis[0].hop = vis[1].hop = -SQUASH; bolts.length = 0; }
+  function resetVis() { vis[0].trail.length = 0; vis[1].trail.length = 0; vis[0].rot = 0; vis[1].rot = 0; vis[0].hop = vis[1].hop = -SQUASH; hopT = -1; bolts.length = 0; }
   function spawn(fresh) {
     var cp = G.cps.length ? G.cps[G.cps.length - 1] : null;
     if (G.mode === 'play' && G.practice && cp && !fresh) {
